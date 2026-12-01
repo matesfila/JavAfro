@@ -162,7 +162,8 @@ nastavenia iba vybranému rytmu (počas hrania prehrávanému rytmu).
   V hlavičke je **Súbor** s dvoma skupinami: **Súbory** (**Nový rytmus**, **Otvoriť…**,
   **Obnoviť posledný súbor**, **Uložiť ako…**) a **Pomoc** (**Dokumentácia**,
   **Obrázkový návod**, **O aplikácii**). Vpravo vedľa neho je tlačidlo **Live!**, ktoré
-  otvorí celoobrazovkové **Živé hranie**.
+  otvorí celoobrazovkové **Živé hranie**. V ňom nízke tlačidlo **Mixer** na celú šírku dole otvorí ten istý
+  mixer ako v prehrávači (zmeny platia v oboch); jeho zatvorením sa vrátiš do Živého hrania.
   Názov otvoreného súboru sa nezobrazuje, pri ukladaní zostáva zachovaný.
 - Zapnuté **Prepisovanie** prepisuje znaky pod kurzorom, vypnuté vkladá.
   Režim prepína tlačidlo Prepisovanie na klávesnici nôt a kláves **Insert**.

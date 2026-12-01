@@ -371,3 +371,5 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .live-buttons .live-primary.stop { color: #79634d; background: #f2eadf; border-color: #e4d8c8; }
 .live-buttons .live-primary.stop:hover:not(:disabled) { background: #eaddcb; }
 .live-hint b { font-size: 1.25em; line-height: 1; }
+.live-footer { flex: 0 0 auto; display: flex; }
+.live-footer .settings-button { flex: 1; min-height: 34px; padding: 4px 16px; font-size: 13px; }

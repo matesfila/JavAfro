@@ -633,6 +633,32 @@ it('uses one big Play/Stop button in Živé hranie and switches rhythms by swipi
   expect(live.open).toBe(false);
 });
 
+it('opens the shared mixer from a small Mixer button at the bottom of Živé hranie', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => three }));
+  await act(() => root.render(createElement(App)));
+  await act(() => vi.advanceTimersByTimeAsync(200));
+  await click('Live!');
+  const live = document.querySelector<HTMLDialogElement>('dialog.live-dialog')!;
+  const button = live.querySelector<HTMLButtonElement>('.live-footer .settings-button')!;
+  expect(button.textContent).toBe('Mixer');
+  expect(live.lastElementChild?.classList.contains('live-footer')).toBe(true);
+  await act(() => button.click());
+  const mixer = live.querySelector<HTMLDialogElement>('dialog.live-mixer')!;
+  expect(mixer.open).toBe(true);
+  expect(mixer.querySelector('#live-master-volume')).not.toBeNull();
+  const mute = mixer.querySelector<HTMLButtonElement>('button[aria-label^="Mute track 1"]')!;
+  await act(() => mute.click());
+  // The Live copy and the main mixer share one mix.
+  const label = mute.getAttribute('aria-label')!;
+  expect(Array.from(document.querySelectorAll(`button[aria-label="${label}"]`), item => item.getAttribute('aria-pressed'))).toEqual(['true', 'true']);
+  // Closing the Mixer dialog keeps Živé hranie open.
+  await act(() => { mixer.close(); mixer.dispatchEvent(new Event('close')); });
+  expect(live.open).toBe(true);
+  await click('Zavrieť živé hranie');
+  expect(live.open).toBe(false);
+  expect(document.querySelector('#live-master-volume')).toBeNull();
+});
+
 it('changes the tempo by 2 BPM by swiping the big Živé hranie button up or down', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => three }));
   const start = vi.spyOn(AudioEngine.prototype, 'start').mockResolvedValue(true);

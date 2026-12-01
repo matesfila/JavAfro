@@ -493,6 +493,24 @@ export function App() {
     <button type="button" className="button mode-button move-button" aria-label="Posunúť rytmus vyššie" title="Posunúť rytmus pod kurzorom nad predchádzajúci" disabled={isLoading || !source.trim()} onMouseDown={event => event.preventDefault()} onClick={() => editor.current?.moveRhythm(-1)}><ArrowIcon up /></button>
     <button type="button" className="button mode-button move-button" aria-label="Posunúť rytmus nižšie" title="Posunúť rytmus pod kurzorom pod nasledujúci" disabled={isLoading || !source.trim()} onMouseDown={event => event.preventDefault()} onClick={() => editor.current?.moveRhythm(1)}><ArrowIcon up={false} /></button>
   </>;
+  /** Mixer controls; the Live view renders a second copy, so its element ids get a prefix. */
+  const renderMixer = (idPrefix: string) => displayedRhythm ? <>
+            <div className="mixer-tracks">
+            <div className="mixer-track master-track">
+              <div className="mixer-heading"><label htmlFor={idPrefix + 'master-volume'}>Master</label></div>
+              <div className="mixer-volume"><input id={idPrefix + 'master-volume'} aria-label="Master hlasitosť" type="range" min="0" max="100" value={masterVolume} onChange={event => {
+                const volume = Number(event.target.value); setMasterVolume(volume); engine.current?.setMasterVolume(volume);
+              }} /><output htmlFor={idPrefix + 'master-volume'}>{masterVolume} %</output></div>
+            </div>
+            {displayedRhythm.tracks.map((track, index) => <div className={'mixer-track' + (mix[index].muted ? ' muted' : '')} key={index + '-' + track.instrument}>
+              <div className="mixer-heading"><label htmlFor={idPrefix + 'volume-' + index}>{track.instrument}</label>
+                <div className="mixer-actions"><button className="button mute-button" aria-label={'Mute track ' + (index + 1) + ' ' + track.instrument} aria-pressed={mix[index].muted} onClick={() => updateMix(index, { ...mix[index], muted: !mix[index].muted })}>Mute</button>
+                <button className="button mute-button" aria-label={'Solo track ' + (index + 1) + ' ' + track.instrument} aria-pressed={isSoloed(index)} onClick={() => soloTrack(index)}>Solo</button></div>
+              </div>
+              <div className="mixer-volume"><input id={idPrefix + 'volume-' + index} aria-label={'Hlasitosť tracku ' + (index + 1) + ' ' + track.instrument} type="range" min="0" max="100" step="0.5" value={mix[index].volume / 2} onChange={event => updateMix(index, { ...mix[index], volume: Number(event.target.value) * 2 })} /><output htmlFor={idPrefix + 'volume-' + index}>{mix[index].volume / 2} %</output></div>
+            </div>)}
+            </div>
+            </> : <p>Otvor rytmus pre nastavenie mixera.</p>;
   const keepFocus = (event: ReactMouseEvent) => event.preventDefault();
   const editorMenu = <MenuDropdown label="Editor" title="Rozbalenie a zbalenie rytmov" className="editor-menu">
     <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.unfoldAll()} disabled={isLoading || !source.trim()} title="Rozbaliť všetky rytmy v editore"><ExpandIcon /><span>Rozbaliť všetko</span></button>
@@ -563,23 +581,7 @@ export function App() {
             onChange={editTempo} />
           <div className="settings-launchers">
           <SettingsPanel title="Mixer" compact={viewport.compact} className="mixer">
-            {displayedRhythm ? <>
-            <div className="mixer-tracks">
-            <div className="mixer-track master-track">
-              <div className="mixer-heading"><label htmlFor="master-volume">Master</label></div>
-              <div className="mixer-volume"><input id="master-volume" aria-label="Master hlasitosť" type="range" min="0" max="100" value={masterVolume} onChange={event => {
-                const volume = Number(event.target.value); setMasterVolume(volume); engine.current?.setMasterVolume(volume);
-              }} /><output htmlFor="master-volume">{masterVolume} %</output></div>
-            </div>
-            {displayedRhythm.tracks.map((track, index) => <div className={'mixer-track' + (mix[index].muted ? ' muted' : '')} key={index + '-' + track.instrument}>
-              <div className="mixer-heading"><label htmlFor={'volume-' + index}>{track.instrument}</label>
-                <div className="mixer-actions"><button className="button mute-button" aria-label={'Mute track ' + (index + 1) + ' ' + track.instrument} aria-pressed={mix[index].muted} onClick={() => updateMix(index, { ...mix[index], muted: !mix[index].muted })}>Mute</button>
-                <button className="button mute-button" aria-label={'Solo track ' + (index + 1) + ' ' + track.instrument} aria-pressed={isSoloed(index)} onClick={() => soloTrack(index)}>Solo</button></div>
-              </div>
-              <div className="mixer-volume"><input id={'volume-' + index} aria-label={'Hlasitosť tracku ' + (index + 1) + ' ' + track.instrument} type="range" min="0" max="100" step="0.5" value={mix[index].volume / 2} onChange={event => updateMix(index, { ...mix[index], volume: Number(event.target.value) * 2 })} /><output htmlFor={'volume-' + index}>{mix[index].volume / 2} %</output></div>
-            </div>)}
-            </div>
-            </> : <p>Otvor rytmus pre nastavenie mixera.</p>}
+            {renderMixer('')}
           </SettingsPanel>
           <SettingsPanel title="Dialect" compact={viewport.compact} className="dialect-options">
             <div className="dialect-toolbar"><button className="text-button" onClick={() => editDialect(controls.dialect.map(() => 0))}>Vynulovať</button></div>
@@ -624,7 +626,8 @@ export function App() {
     </dialog>
     <LiveView open={isLiveOpen} onClose={() => setLiveOpen(false)}
       playing={busy} buttonProps={liveProps} playDisabled={primaryDisabled} bpm={controls.bpm}
-      rhythmName={displayedRhythm?.name} neighbors={rhythmNeighbors(parsedDocument.entries, pendingRhythm?.id ?? playingRhythm?.id ?? caretRhythmId ?? displayedRhythm?.id)} message={message} />
+      rhythmName={displayedRhythm?.name} neighbors={rhythmNeighbors(parsedDocument.entries, pendingRhythm?.id ?? playingRhythm?.id ?? caretRhythmId ?? displayedRhythm?.id)} message={message}
+      mixer={isLiveOpen ? renderMixer('live-') : null} />
   </div>;
 }
 

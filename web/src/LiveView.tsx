@@ -1,16 +1,20 @@
-import { useEffect, useRef, type ButtonHTMLAttributes } from 'react';
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { SettingsPanel } from './SettingsPanel';
 import { CloseIcon, PlayIcon } from './icons';
 import type { RhythmNeighbors } from './rhythm-navigation';
 
 /**
  * Full-screen "Živé hranie" for playing with a group: one big button that is Play while stopped
  * and Stop while playing. Swiping it switches rhythms: → next, ← previous; ↑ / ↓ changes the tempo.
+ * A small Mixer button at the bottom opens the mixer in a dialog.
  */
-export function LiveView({ open, onClose, playing, buttonProps, playDisabled, rhythmName, neighbors, message, bpm }: {
+export function LiveView({ open, onClose, playing, buttonProps, playDisabled, rhythmName, neighbors, message, bpm, mixer }: {
   open: boolean; onClose: () => void;
   /** Click (Play/Stop) and swipe handlers of the big button. */
   playing: boolean; buttonProps: ButtonHTMLAttributes<HTMLButtonElement>; playDisabled: boolean;
   rhythmName?: string; neighbors: RhythmNeighbors | null; message: string; bpm: number;
+  /** The mixer controls shown in the Mixer dialog. */
+  mixer: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -24,7 +28,10 @@ export function LiveView({ open, onClose, playing, buttonProps, playDisabled, rh
   const current = neighbors?.current.name ?? rhythmName;
   const showNeighbors = neighbors && neighbors.next.id !== neighbors.current.id;
 
-  return <dialog ref={dialog} className="live-dialog" aria-label="Živé hranie" onClose={onClose}>
+  return <dialog ref={dialog} className="live-dialog" aria-label="Živé hranie" onClose={event => {
+    // React passes the close of the nested Mixer dialog up here; only our own close ends Live.
+    if (event.target === event.currentTarget) onClose();
+  }}>
     <header className="live-header">
       <p className="live-rhythms" aria-label="Poradie rytmov">
         {showNeighbors && <><span className="live-neighbor">{neighbors.previous.name}</span><span aria-hidden="true">←</span></>}
@@ -49,5 +56,8 @@ export function LiveView({ open, onClose, playing, buttonProps, playDisabled, rh
         </span>
       </button>
     </div>
+    <footer className="live-footer">
+      <SettingsPanel title="Mixer" compact className="mixer live-mixer">{mixer}</SettingsPanel>
+    </footer>
   </dialog>;
 }
