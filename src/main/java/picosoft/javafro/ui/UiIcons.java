@@ -14,7 +14,7 @@ import java.io.InputStream;
  * They paint in the component's foreground, so they follow enabled, hover and accent colors.
  */
 final class UiIcons {
-    enum Shape { PLAY, STOP, FOLDER, DOWNLOAD, NEW, RESTORE, DOCUMENT, INFO, ARROW_UP, ARROW_DOWN, COLLAPSE, EXPAND }
+    enum Shape { PLAY, STOP, FOLDER, DOWNLOAD, NEW, RESTORE, DOCUMENT, INFO, ARROW_UP, ARROW_DOWN, COLLAPSE, EXPAND, KEYBOARD }
 
     private UiIcons() { }
 
@@ -78,6 +78,12 @@ final class UiIcons {
                         g.draw(path(4, 2, 12, 2, 16, 6, 16, 18, 4, 18));
                         g.drawLine(7, 10, 13, 10); g.drawLine(7, 13, 13, 13);
                     }
+                    case KEYBOARD -> {
+                        g.drawRoundRect(2, 5, 16, 10, 3, 3);
+                        for (int keyX : new int[]{5, 8, 11, 14}) g.fillOval(keyX - 1, 7, 2, 2);
+                        g.fillOval(4, 10, 2, 2); g.fillOval(14, 10, 2, 2);
+                        g.drawLine(8, 12, 12, 12);
+                    }
                     case INFO -> {
                         g.drawOval(2, 2, 16, 16);
                         g.drawLine(10, 9, 10, 14);
@@ -89,6 +95,8 @@ final class UiIcons {
 
         private static Color color(Component component) {
             if (component == null) return SandTheme.INK;
+            // A pressed toggle is dark brown (ToggleButton.selectedBackground), so its icon is white like its text.
+            if (component instanceof javax.swing.JToggleButton toggle && toggle.isSelected() && toggle.isEnabled()) return SandTheme.ON_ACCENT;
             if (component.isEnabled()) return component.getForeground();
             Color disabled = javax.swing.UIManager.getColor("Button.disabledText");
             return disabled == null ? SandTheme.MUTED : disabled;

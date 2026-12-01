@@ -20,6 +20,7 @@ final class NotePad extends JPanel {
     private final RTextArea editor;
     private final JLabel instrumentLabel = new JLabel("Vyber riadok nástroja");
     private final JPanel noteKeys = new JPanel(new GridLayout(0, 8, 5, 5));
+    private final JToggleButton overwrite = new JToggleButton("Prepisovanie");
     private String instrument;
 
     NotePad(RTextArea editor) {
@@ -48,10 +49,30 @@ final class NotePad extends JPanel {
         navigation.add(key("→", "Kurzor doprava", "noteRight", () -> command(DefaultEditorKit.forwardAction)));
         add(instrumentLabel, BorderLayout.NORTH);
         add(noteKeys, BorderLayout.CENTER);
-        add(navigation, BorderLayout.SOUTH);
+        overwrite.setName("noteOverwrite");
+        overwrite.setToolTipText("Zapnuté: prepisovanie. Vypnuté: vkladanie. (Insert)");
+        overwrite.getAccessibleContext().setAccessibleName("Prepisovanie");
+        overwrite.setFocusable(false);
+        overwrite.setMargin(new Insets(6, 8, 6, 8));
+        overwrite.addActionListener(event -> setOverwrite(overwrite.isSelected()));
+        JPanel controls = new JPanel(new BorderLayout(5, 0));
+        controls.setOpaque(false);
+        controls.add(overwrite, BorderLayout.WEST);
+        controls.add(navigation, BorderLayout.CENTER);
+        add(controls, BorderLayout.SOUTH);
     }
 
     String instrument() { return instrument; }
+
+    /** Switches the editor between insert and overwrite; the Prepisovanie key shows the mode. */
+    void setOverwrite(boolean on) {
+        overwrite.setSelected(on);
+        editor.setTextMode(on ? TextMode.OVERWRITE : TextMode.INSERT);
+        editor.requestFocusInWindow();
+    }
+
+    /** The Insert key. */
+    void toggleOverwrite() { setOverwrite(editor.getTextMode() != TextMode.OVERWRITE); }
 
     /** Shows the notes of {@code id} (a track name), or a hint when the caret is outside a track. */
     void setInstrument(String id) {

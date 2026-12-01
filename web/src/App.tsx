@@ -13,7 +13,7 @@ import { exportRhythm, writeDialect } from './rhythm-export';
 import blankRhythmSource from '../../rhythms/blankRhythm.yaml?raw';
 import { type Controls } from './timing';
 import { config } from './config';
-import { ArrowIcon, CollapseIcon, DocumentIcon, DownloadIcon, ExpandIcon, FolderIcon, FullscreenIcon, NewIcon, PlayIcon, RestoreIcon } from './icons';
+import { ArrowIcon, CollapseIcon, DocumentIcon, DownloadIcon, ExpandIcon, FolderIcon, FullscreenIcon, KeyboardIcon, NewIcon, PlayIcon, RestoreIcon } from './icons';
 import { LiveView } from './LiveView';
 import { HeaderStatus } from './HeaderStatus';
 import { useSwipe } from './useSwipe';
@@ -486,21 +486,15 @@ export function App() {
     setOverwriteMode(true);
     if (inputMode !== 'notes') changeInputMode('notes');
   }
-  const inputModes = {
-    notes: { label: 'Noty', next: viewport.touchInput ? 'keyboard' : 'surface' },
-    keyboard: { label: 'Klávesnica', next: 'surface' },
-    surface: { label: 'Plocha', next: 'notes' },
-  } as const;
-  const currentInputMode = inputModes[inputMode];
+  // Enabled shows the Noty pad; disabled hides the Noty pad or the system keyboard.
+  const keyboardEnabled = inputMode !== 'surface';
+  const keyboardButton = <button type="button" className="button mode-button move-button keyboard-button" aria-label="Klávesnica" aria-pressed={keyboardEnabled} title={keyboardEnabled ? 'Skryť klávesnicu' : 'Zobraziť klávesnicu nôt'} onMouseDown={event => event.preventDefault()} onClick={() => changeInputMode(keyboardEnabled ? 'surface' : 'notes')}><KeyboardIcon /></button>;
   const moveButtons = <>
     <button type="button" className="button mode-button move-button" aria-label="Posunúť rytmus vyššie" title="Posunúť rytmus pod kurzorom nad predchádzajúci" disabled={isLoading || !source.trim()} onMouseDown={event => event.preventDefault()} onClick={() => editor.current?.moveRhythm(-1)}><ArrowIcon up /></button>
     <button type="button" className="button mode-button move-button" aria-label="Posunúť rytmus nižšie" title="Posunúť rytmus pod kurzorom pod nasledujúci" disabled={isLoading || !source.trim()} onMouseDown={event => event.preventDefault()} onClick={() => editor.current?.moveRhythm(1)}><ArrowIcon up={false} /></button>
   </>;
   const keepFocus = (event: ReactMouseEvent) => event.preventDefault();
-  const editorMenu = <MenuDropdown label="Editor" title="Režim zápisu, prepisovanie a zbalenie rytmov" className="editor-menu">
-    <button type="button" role="menuitem" data-keep-open className="menu-item input-mode-button" title={`Režim: ${currentInputMode.label}. Prepnúť na ${inputModes[currentInputMode.next].label}.`} onMouseDown={keepFocus} onClick={() => changeInputMode(currentInputMode.next)}>{currentInputMode.label}</button>
-    <button type="button" role="menuitemcheckbox" aria-checked={overwrite} data-keep-open className="menu-item" title="Zapnuté: prepisovanie. Vypnuté: vkladanie. (Insert)" onMouseDown={keepFocus} onClick={() => setOverwriteMode(previous => !previous)}>Prepisovanie</button>
-    <hr className="menu-separator" />
+  const editorMenu = <MenuDropdown label="Editor" title="Rozbalenie a zbalenie rytmov" className="editor-menu">
     <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.unfoldAll()} disabled={isLoading || !source.trim()} title="Rozbaliť všetky rytmy v editore"><ExpandIcon /><span>Rozbaliť všetko</span></button>
     <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.foldAll()} disabled={isLoading || !source.trim()} title="Zbaliť všetky rytmy v editore"><CollapseIcon /><span>Zbaliť všetko</span></button>
   </MenuDropdown>;
@@ -541,7 +535,7 @@ export function App() {
             <span className="file-name" title={fileName}>
               {isModified ? <strong>*{fileName}</strong> : fileName}
             </span>
-            <div className="editor-actions">{editorMenu}{moveButtons}</div>
+            <div className="editor-actions">{keyboardButton}{editorMenu}{moveButtons}</div>
           </div>
           <div className="editor-wrap"><YamlEditor ref={editor} key={editorDocument.revision} readOnly={isLoading} inputMode={inputMode} onCloseNotes={() => changeInputMode('surface')} onSystemKeyboard={viewport.touchInput ? () => changeInputMode('keyboard') : undefined}onPatternTap={inputMode === 'keyboard' ? undefined : editTappedPattern} foldRhythms={editorDocument.foldRhythms} overwriteButton={modeButton} overwrite={overwrite} onOverwriteChange={setOverwriteMode} value={source} onChange={editSource} caretOffset={caretOffset} onCaretChange={offset => {
             caretRef.current = offset; setCaretOffset(offset);

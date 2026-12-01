@@ -131,7 +131,7 @@ zobrazí pod hlavičkou a zavrie sa kliknutím mimo, klávesom Escape alebo novo
 
 Okno je rozložené ako webová verzia (vzhľad FlatLaf v teplých papierových farbách):
 vľavo editor s názvom súboru (`*` pri neuložených zmenách textu, tempa alebo dialectu),
-ponukou **Editor** (**Noty**, **Prepisovanie**, **Rozbaliť všetko**, **Zbaliť všetko**) a šípkami **↑/↓**; vpravo názov
+tlačidlom klávesnice, ponukou **Editor** (**Rozbaliť všetko**, **Zbaliť všetko**) a šípkami **↑/↓**; vpravo názov
 rytmu pod kurzorom, **Play/Stop**, tempo a rozbaľovacie panely **Mixer**, **Dialect**
 (s tlačidlom **Vynulovať**) a **Humanize**. Okno má najmenej 900 × 600 px.
 Jeden súbor `.yaml` alebo `.yml` možno tiež presunúť z Prieskumníka priamo do okna
@@ -177,13 +177,12 @@ zbalené rytmy zostanú zbalené a presun sa vráti jedným krokom späť (Ctrl+
 rytme (šípka hore), poslednom rytme (šípka dole) alebo neplatnom YAML sa nič nezmení.
 
 Desktop používa fyzickú klávesnicu na úpravu YAML. Ponuka **Editor** vpravo v lište editora
-obsahuje zaškrtávacie položky **Noty** a **Prepisovanie** (pri kliknutí ponuka zostane otvorená),
-oddeľovač a **Rozbaliť všetko** / **Zbaliť všetko**, ktoré rozbalia alebo zbalia všetky rytmy.
-Zaškrtnuté **Prepisovanie** alebo kláves Insert zapne prepisovanie.
+obsahuje **Rozbaliť všetko** / **Zbaliť všetko**, ktoré rozbalia alebo zbalia všetky rytmy.
 
-Položka **Noty** zobrazí pod editorom klávesnicu nôt ako na webe: noty nástroja,
+Tlačidlo s ikonou klávesnice vľavo od ponuky **Editor** zapína a vypína klávesnicu nôt.
+Zapnuté tlačidlo zobrazí pod editorom klávesnicu nôt ako na webe: noty nástroja,
 v ktorého riadku je kurzor (v poradí podľa manifestu sample), a klávesy `.`, `|`,
-medzera, Enter, Backspace a šípky. Mimo riadku nástroja ukáže „Vyber riadok nástroja“.
+medzera, Enter, Backspace, šípky a prepínač **Prepisovanie** (prepína ho aj kláves Insert). Mimo riadku nástroja ukáže „Vyber riadok nástroja“.
 Každé stlačenie je samostatný krok späť (Ctrl+Z), prepisovanie platí aj pre klávesnicu
 nôt a balafónové noty sa vkladajú ako tokeny oddelené medzerou.
 

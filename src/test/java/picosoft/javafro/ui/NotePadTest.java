@@ -17,7 +17,7 @@ public class NotePadTest {
             var editor = (RSyntaxTextArea) find(panel, "yamlEditor");
             var pad = (NotePad) find(panel, "notePad");
             assertFalse(pad.isVisible());
-            menuItem(panel, "notesModeItem").doClick(0);
+            ((AbstractButton) find(panel, "keyboardButton")).doClick(0);
             assertTrue(pad.isVisible());
             editor.setCaretPosition(YAML.indexOf("b.tt") + 1);
             assertEquals("djembe", pad.instrument());

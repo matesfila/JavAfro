@@ -12,11 +12,11 @@ Ak chceš počas hrania prepnúť na iný rytmus, klikni doň a znova stlač **P
 
 ## Editor nôt
 
-Začínaš v režime **Plocha**. Režim prepínaš prvou položkou ponuky **Editor** vpravo nad editorom; položka ukazuje aktuálny režim a ponuka pri prepínaní zostane otvorená. Na počítači s myšou alebo touchpadom sa strieda **Plocha** a **Noty**. V oboch režimoch môžeš kliknúť do zápisu a písať fyzickou klávesnicou. Na telefóne alebo tablete s dotykovým ovládaním sa režimy striedajú v poradí **Plocha → Noty → Klávesnica → Plocha**.
+Na začiatku je klávesnica vypnutá. Zapneš ju tlačidlom s ikonou klávesnice vľavo od ponuky **Editor** vpravo nad editorom: zobrazí sa klávesnica nôt **Noty**. Ďalším stlačením tlačidla klávesnicu skryješ. Do zápisu môžeš vždy kliknúť a písať fyzickou klávesnicou.
 
-- V režime **Noty** klikni do riadka nástroja. Pod editorom sa zobrazí jeho názov a tlačidlá s údermi, ktoré vie zahrať. Na djembe skús `B` a `b`. Obe znamenajú basový úder, malé `b` znie tichšie. Bodkou `.` vložíš pauzu.
-- Ak chceš na dotykovom zariadení napísať napríklad názov rytmu, v režime **Noty** klepni na **Editor → Noty**. Prepneš na **Klávesnica** a otvorí sa systémová klávesnica.
-- **Editor → Prepisovanie** – keď je zaškrtnuté, nové znaky nahrádzajú znaky pod kurzorom. Keď je vypnuté, vkladajú sa medzi existujúce znaky.
+- S klávesnicou nôt klikni do riadka nástroja. Pod editorom sa zobrazí jeho názov a tlačidlá s údermi, ktoré vie zahrať. Na djembe skús `B` a `b`. Obe znamenajú basový úder, malé `b` znie tichšie. Bodkou `.` vložíš pauzu.
+- Ak chceš na dotykovom zariadení napísať napríklad názov rytmu, klepni na klávesnici nôt na **Sys. keyb.** Otvorí sa systémová klávesnica. Tlačidlom s ikonou klávesnice ju opäť skryješ.
+- **Prepisovanie** na klávesnici nôt – keď je zapnuté, nové znaky nahrádzajú znaky pod kurzorom. Keď je vypnuté, vkladajú sa medzi existujúce znaky.
 
 Na telefóne roztiahni dva prsty v editore, ak chceš zväčšiť písmo. Priblížením prstov ho zmenšíš. Dlhý riadok si posuň do strany prstom.
 

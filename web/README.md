@@ -132,44 +132,40 @@ nastavenia iba vybranému rytmu (počas hrania prehrávanému rytmu).
   sa ukážu hore v hlavičke vedľa názvu JavAfro. Miesto pre správu je vyhradené vždy, takže
   správa nemení rozloženie okna. Dlhú správu orezanú na dva riadky otvoríš celú ťuknutím;
   zavrie ju ťuknutie mimo nej alebo Escape.
-- Editor sa otvorí v režime **Plocha**. V režime **Noty** panel ponúka všetky povolené
+- Editor sa otvorí s vypnutou klávesnicou. Tlačidlo s ikonou klávesnice vľavo od ponuky
+  **Editor** ju zapína a vypína: zapnutie zobrazí klávesnicu nôt **Noty**, vypnutie skryje
+  klávesnicu nôt aj systémovú klávesnicu. Zapnuté tlačidlo je zvýraznené. Klávesnica nôt ponúka všetky povolené
   noty nástroja na aktuálnom riadku kurzora vrátane akcentov a pravdepodobnostných
   úderov; funguje aj v jeho `base` a `variations`. Mimo tracku sa noty skryjú.
   Vpravo dole sú šípky v tvare obráteného T (`← ↓ →`, nad `↓` je `↑`), nad `←`
   je medzera `␣`, nad `→` nový riadok `↵` (Enter, zachová odsadenie) a vpravo hore
   Backspace. Dolný rad pokračuje vľavo od `←` oddeľovačom taktov `|` a pred ním pauzou `.`.
-  Malé tlačidlo **×** nad Backspace panel zavrie a prepne editor do režimu **Plocha**,
+  Malé tlačidlo **×** nad Backspace panel zavrie a vypne tlačidlo klávesnice,
   podobne ako Hotovo na systémovej klávesnici.
   Na primárne dotykových zariadeniach je vedľa neho, nad tlačidlom **Prepisovanie**, rovnako
-  nízke tlačidlo **Sys. keyb.**, ktoré prepne editor do režimu **Klávesnica** a zobrazí
-  systémovú klávesnicu. Pri ovládaní myšou sa nezobrazuje.
-  Režim prepína prvá položka ponuky **Editor**, ktorá ukazuje aktuálny režim.
-  Pri ovládaní myšou alebo touchpadom prepína medzi **Plocha** a **Noty**.
-  Na primárne dotykových zariadeniach cyklicky prepína **Plocha → Noty → Klávesnica → Plocha** a zobrazuje
-  aktuálny režim. **Klávesnica** priamo pri kliknutí zameria editor a vyvolá
-  systémovú klávesnicu na úpravu ostatného YAML. Keď systémovú klávesnicu skryješ
-  (Hotovo, Done alebo späť), aplikácia sa sama prepne do režimu **Plocha**. **Plocha** skryje panel nôt aj
-  systémovú klávesnicu; editor využije uvoľnenú výšku nad kompaktným prehrávačom.
-  Dotyk editora v režime Plocha systémovú klávesnicu nevyvoláva.
-  Ťuknutie prstom na pattern nástroja (aj v `base` a `variations`) v režime **Plocha** alebo
-  **Noty** presunie kurzor na začiatok ťuknutého taktu, otvorí klávesnicu nôt a zapne
+  nízke tlačidlo **Sys. keyb.**, ktoré namiesto klávesnice nôt zobrazí systémovú klávesnicu
+  na úpravu ostatného YAML (priamo pri ťuknutí zameria editor). Pri ovládaní myšou sa nezobrazuje.
+  Keď systémovú klávesnicu skryješ (Hotovo, Done alebo späť), tlačidlo klávesnice sa samo vypne.
+  S vypnutou klávesnicou editor využije uvoľnenú výšku nad kompaktným prehrávačom a jeho dotyk
+  systémovú klávesnicu nevyvoláva.
+  Ťuknutie prstom na pattern nástroja (aj v `base` a `variations`) s vypnutou klávesnicou alebo
+  s klávesnicou nôt presunie kurzor na začiatok ťuknutého taktu, otvorí klávesnicu nôt a zapne
   **Prepisovanie**. Presnú pozíciu v takte nastavíš šípkami na klávesnici nôt.
-  V režime **Klávesnica** ťuknutie iba presunie kurzor; myš a touchpad sa správajú ako doteraz.
+  So systémovou klávesnicou ťuknutie iba presunie kurzor; myš a touchpad sa správajú ako doteraz.
   Prepnutie zachová dokument, výber aj históriu úprav. Posúva sa iba obsah dokumentu.
 - Šípky **↑/↓** vpravo v lište editora presunú rytmus pod kurzorom nad predchádzajúci
   alebo pod nasledujúci rytmus (s komentármi pod ním). Kurzor zostane v presunutom rytme,
   zbalené rytmy zostanú zbalené a presun sa vráti jedným krokom späť.
-- Vpravo v lište editora je ponuka **Editor**: režim (**Plocha** / **Noty** / **Klávesnica**),
-  **Prepisovanie**, oddeľovač, **Rozbaliť všetko** a **Zbaliť všetko**. Zbaľujú sa iba celé
-  rytmy, rovnako ako pri otvorení súboru. Režim a Prepisovanie nechajú ponuku otvorenú,
-  zbalenie a rozbalenie ju zavrú; zavrie sa aj klávesom Escape alebo kliknutím mimo nej.
+- Vpravo v lište editora je ponuka **Editor**: **Rozbaliť všetko** a **Zbaliť všetko**.
+  Zbaľujú sa iba celé rytmy, rovnako ako pri otvorení súboru. Položka ponuku zavrie;
+  zavrie sa aj klávesom Escape alebo kliknutím mimo nej.
   V hlavičke je **Súbor** s dvoma skupinami: **Súbory** (**Nový rytmus**, **Otvoriť…**,
   **Obnoviť posledný súbor**, **Uložiť ako…**) a **Pomoc** (**Dokumentácia**,
   **Obrázkový návod**, **O aplikácii**). Vpravo vedľa neho je tlačidlo **Live!**, ktoré
   otvorí celoobrazovkové **Živé hranie**.
   Názov otvoreného súboru sa nezobrazuje, pri ukladaní zostáva zachovaný.
-- Zapnuté **Prepisovanie** (zaškrtnuté v ponuke Editor) prepisuje znaky pod kurzorom, vypnuté vkladá.
-  Režim prepína aj kláves **Insert** a tlačidlo Prepisovanie na klávesnici nôt.
+- Zapnuté **Prepisovanie** prepisuje znaky pod kurzorom, vypnuté vkladá.
+  Režim prepína tlačidlo Prepisovanie na klávesnici nôt a kláves **Insert**.
   Prepisovanie neodstraňuje
   koniec riadka; na jeho konci sa znaky pridávajú. Označený text sa nahrádza bežne.
 - Play opakuje základné patterny nepretržite. **Stop** dohrá aktuálny pattern a zastaví

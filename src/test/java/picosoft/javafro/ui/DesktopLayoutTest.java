@@ -198,12 +198,16 @@ public class DesktopLayoutTest {
         });
     }
 
-    @Test public void editorMenuReplacesTheModeTogglesAndFoldsEveryRhythm() throws Exception {
+    @Test public void editorMenuOnlyFoldsEveryRhythmAndTheKeyboardButtonSitsLeftOfIt() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var panel = new RhythmPlayerPanel(YAML);
             var editor = (RSyntaxTextArea) NotePadTest.find(panel, "yamlEditor");
             var folds = editor.getFoldManager();
-            assertNotNull(NotePadTest.find(panel, "editorMenuButton"));
+            var editorMenu = NotePadTest.find(panel, "editorMenuButton");
+            assertNotNull(editorMenu);
+            var keyboard = NotePadTest.find(panel, "keyboardButton");
+            var toolbarButtons = java.util.List.of(editorMenu.getParent().getComponents());
+            assertEquals(toolbarButtons.indexOf(editorMenu) - 1, toolbarButtons.indexOf(keyboard));
             assertNull(NotePadTest.find(panel, "editMenuButton"));
             assertNull(NotePadTest.find(panel, "notesModeButton"));
             assertNull(NotePadTest.find(panel, "insertModeButton"));
@@ -212,12 +216,12 @@ public class DesktopLayoutTest {
                 if (component instanceof JMenuItem item) labels.add(item.getText());
                 else if (component instanceof JSeparator) labels.add("---");
             }
-            assertEquals(java.util.List.of("Noty", "Prepisovanie", "---", "Rozbaliť všetko", "Zbaliť všetko"), labels);
+            assertEquals(java.util.List.of("Rozbaliť všetko", "Zbaliť všetko"), labels);
             var items = panel.editMenu().getComponents();
             assertEquals(2, folds.getFoldCount());
-            ((JMenuItem) items[3]).doClick(0);
+            ((JMenuItem) items[0]).doClick(0);
             for (int i = 0; i < folds.getFoldCount(); i++) assertFalse(folds.getFold(i).isCollapsed());
-            ((JMenuItem) items[4]).doClick(0);
+            ((JMenuItem) items[1]).doClick(0);
             for (int i = 0; i < folds.getFoldCount(); i++) assertTrue(folds.getFold(i).isCollapsed());
         });
     }

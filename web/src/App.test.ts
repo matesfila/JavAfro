@@ -51,23 +51,40 @@ async function editorMenu(label: string) {
   await click(label);
 }
 
-it.each([false, true])('offers the software keyboard when primary input is touch: %s', async touch => {
+/** Whether the keyboard button left of the Editor menu is on (Noty pad or system keyboard). */
+function keyboardOn() {
+  return document.querySelector('.editor-actions .keyboard-button')?.getAttribute('aria-pressed') === 'true';
+}
+
+it.each([false, true])('shows the Noty pad and hides any keyboard with the keyboard button (touch: %s)', async touch => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(pointer: coarse)' && touch, addEventListener() {}, removeEventListener() {},
   }));
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
-  await editorMenu('Plocha');
-  await editorMenu('Noty');
-  if (touch) {
-    expect(editor().contentDOM.getAttribute('inputmode')).toBe('text');
-    await editorMenu('Klávesnica');
-  }
-  expect(document.querySelector('.input-mode-button')?.textContent).toBe('Plocha');
+  const button = document.querySelector('.editor-actions .keyboard-button')!;
+  expect(button.nextElementSibling?.classList.contains('editor-menu')).toBe(true);
+  expect(button.querySelector('svg')).not.toBeNull();
+  expect(keyboardOn()).toBe(false);
+  expect(document.querySelector('.note-pad')).toBeNull();
+  await click('Klávesnica');
+  expect(keyboardOn()).toBe(true);
+  expect(document.querySelector('.note-pad')).not.toBeNull();
   expect(editor().contentDOM.getAttribute('inputmode')).toBe('none');
+  if (touch) {
+    await click('Zobraziť systémovú klávesnicu');
+    expect(document.querySelector('.note-pad')).toBeNull();
+    expect(editor().contentDOM.getAttribute('inputmode')).toBe('text');
+    expect(keyboardOn()).toBe(true);
+  }
+  await click('Klávesnica');
+  expect(keyboardOn()).toBe(false);
+  expect(document.querySelector('.note-pad')).toBeNull();
+  expect(editor().contentDOM.getAttribute('inputmode')).toBe('none');
+  expect(document.activeElement).not.toBe(editor().contentDOM);
 });
 
-it('switches from Klávesnica to Plocha when the system keyboard is hidden', async () => {
+it('turns the keyboard button off when the system keyboard is hidden', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(pointer: coarse)', addEventListener() {}, removeEventListener() {},
   }));
@@ -76,19 +93,19 @@ it('switches from Klávesnica to Plocha when the system keyboard is hidden', asy
   const resize = (height: number) => act(() => { visual.height = height; visual.dispatchEvent(new Event('resize')); });
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
-  const mode = () => document.querySelector('.input-mode-button')?.textContent;
-  await editorMenu('Plocha');
-  await editorMenu('Noty');
-  expect(mode()).toBe('Klávesnica');
+  const systemKeyboard = () => editor().contentDOM.getAttribute('inputmode') === 'text';
+  await click('Klávesnica');
+  await click('Zobraziť systémovú klávesnicu');
+  expect(systemKeyboard()).toBe(true);
   // A resize before the keyboard has appeared does not leave the mode.
   await resize(window.innerHeight);
-  expect(mode()).toBe('Klávesnica');
+  expect(systemKeyboard()).toBe(true);
   await resize(window.innerHeight - 300);
   expect(document.querySelector('.app')?.classList.contains('keyboard-open')).toBe(true);
-  expect(mode()).toBe('Klávesnica');
+  expect(systemKeyboard()).toBe(true);
   await resize(window.innerHeight);
-  expect(mode()).toBe('Plocha');
-  expect(editor().contentDOM.getAttribute('inputmode')).toBe('none');
+  expect(keyboardOn()).toBe(false);
+  expect(systemKeyboard()).toBe(false);
   expect(document.activeElement).not.toBe(editor().contentDOM);
 });
 
@@ -116,14 +133,14 @@ it('resets a leftover zoom when the system keyboard is hidden', async () => {
   }
 });
 
-it('closes the Noty pad with its close button and switches to Plocha', async () => {
+it('closes the Noty pad with its close button and turns the keyboard button off', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
-  await editorMenu('Plocha');
+  await click('Klávesnica');
   expect(document.querySelector('.note-navigation button')?.className).toBe('note-close');
   await click('Zavrieť klávesnicu');
   expect(document.querySelector('.note-pad')).toBeNull();
-  expect(document.querySelector('.input-mode-button')?.textContent).toBe('Plocha');
+  expect(keyboardOn()).toBe(false);
   expect(document.activeElement).not.toBe(editor().contentDOM);
 });
 
@@ -133,8 +150,8 @@ it.each([false, true])('offers Sys. keyb. above Prepisovanie on the Noty pad onl
   }));
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
-  await editorMenu('Plocha');
-  expect(document.querySelector('.input-mode-button')?.textContent).toBe('Noty');
+  await click('Klávesnica');
+  expect(document.querySelector('.note-pad')).not.toBeNull();
   const button = document.querySelector<HTMLButtonElement>('.note-navigation .note-system-keyboard');
   if (!touch) {
     expect(button).toBeNull();
@@ -145,27 +162,26 @@ it.each([false, true])('offers Sys. keyb. above Prepisovanie on the Noty pad onl
   expect(button?.nextElementSibling?.classList.contains('mode-button')).toBe(true);
   await click('Zobraziť systémovú klávesnicu');
   expect(document.querySelector('.note-pad')).toBeNull();
-  expect(document.querySelector('.input-mode-button')?.textContent).toBe('Klávesnica');
+  expect(keyboardOn()).toBe(true);
   expect(editor().contentDOM.getAttribute('inputmode')).toBe('text');
   expect(document.activeElement).toBe(editor().contentDOM);
 });
 
-it('shares overwrite mode between the Noty keyboard and the Editor menu', async () => {
+it('toggles overwrite mode with the Prepisovanie button on the Noty keyboard', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
-  await editorMenu('Plocha');
+  await click('Klávesnica');
   const view = editor();
   await act(() => { unfoldAll(view); });
   const anchor = view.state.doc.toString().indexOf('b.tt');
   await act(() => view.dispatch({ selection: { anchor } }));
-  const toolbar = document.querySelector<HTMLButtonElement>('.editor-menu [role="menuitemcheckbox"]')!;
   const pad = document.querySelector<HTMLButtonElement>('.note-navigation .mode-button')!;
   expect(pad.nextElementSibling?.className).toBe('note-backspace');
   await act(() => pad.click());
-  expect(toolbar.getAttribute('aria-checked')).toBe('true');
+  expect(pad.getAttribute('aria-pressed')).toBe('true');
   await click('Pauza (.)');
   expect(view.state.doc.sliceString(anchor, anchor + 4)).toBe('..tt');
-  await act(() => toolbar.click());
+  await act(() => pad.click());
   expect(pad.getAttribute('aria-pressed')).toBe('false');
   await click('Pauza (.)');
   expect(view.state.doc.sliceString(anchor, anchor + 5)).toBe('...tt');
@@ -174,7 +190,7 @@ it('shares overwrite mode between the Noty keyboard and the Editor menu', async 
 it('inserts a space and a new line from the Noty keyboard', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
-  await editorMenu('Plocha');
+  await click('Klávesnica');
   const view = editor();
   await act(() => { unfoldAll(view); });
   const anchor = view.state.doc.toString().indexOf('b.tt');
@@ -340,7 +356,7 @@ it('follows the editor caret between tracks in a Windows-line-ending file on mob
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => source }));
   await act(() => root.render(createElement(App)));
   const view = editor();
-  await editorMenu('Plocha');
+  await click('Klávesnica');
   await act(() => { unfoldAll(view); });
   const text = view.state.doc.toString();
   for (const instrument of ['djembe', 'dundun_withBell', 'djembe']) {
@@ -355,7 +371,7 @@ it('starts native text input on the mode tap and returns focus to the existing s
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
   const view = editor();
-  await editorMenu('Plocha');
+  await click('Klávesnica');
   await act(() => {
     view.focus();
     view.dispatch({ selection: { anchor: 2, head: 5 } });
@@ -364,7 +380,7 @@ it('starts native text input on the mode tap and returns focus to the existing s
   const recordFocus = (event: FocusEvent) => focused.push(event.target as Element);
   document.addEventListener('focusin', recordFocus);
   try {
-    await editorMenu('Noty');
+    await click('Zobraziť systémovú klávesnicu');
   } finally {
     document.removeEventListener('focusin', recordFocus);
   }
@@ -373,7 +389,7 @@ it('starts native text input on the mode tap and returns focus to the existing s
   expect(document.activeElement).toBe(view.contentDOM);
   expect(view.contentDOM.getAttribute('inputmode')).toBe('text');
   expect(view.state.selection.main).toMatchObject({ anchor: 2, head: 5 });
-  await editorMenu('Klávesnica');
+  await click('Klávesnica');
   expect(view.contentDOM.getAttribute('inputmode')).toBe('none');
   expect(document.activeElement).not.toBe(view.contentDOM);
 });
@@ -699,28 +715,20 @@ it('groups the Súbor menu into Súbory and Pomoc, with Live! next to it, withou
   expect(document.querySelector('.header-controls > .live-button svg')).not.toBeNull();
 });
 
-it('lists input mode, overwrite and folding in the Editor menu, which replaces Úpravy', async () => {
+it('lists only folding in the Editor menu, which replaces Úpravy', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
   const menu = document.querySelector<HTMLElement>('.editor-menu .menu-dropdown')!;
-  expect(Array.from(menu.children, item => item.tagName === 'HR' ? '---' : item.textContent)).toEqual([
-    'Plocha', 'Prepisovanie', '---', 'Rozbaliť všetko', 'Zbaliť všetko']);
-  expect(document.querySelector('.editor-actions .input-mode-button:not(.menu-item)')).toBeNull();
+  expect(Array.from(menu.children, item => item.textContent)).toEqual(['Rozbaliť všetko', 'Zbaliť všetko']);
   expect(Array.from(document.querySelectorAll('.header-controls button'), button => button.textContent)).not.toContain('Úpravy');
   await click('Editor');
   expect(menu.hidden).toBe(false);
-  await click('Plocha');
-  await click('Prepisovanie');
-  expect(menu.hidden).toBe(false);
-  expect(menu.querySelector('.input-mode-button')?.textContent).toBe('Noty');
-  expect(menu.querySelector('[role="menuitemcheckbox"]')?.getAttribute('aria-checked')).toBe('true');
   await act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
   expect(menu.hidden).toBe(true);
   await click('Editor');
   await act(() => document.querySelector('.file-name')!.dispatchEvent(new Event('pointerdown', { bubbles: true })));
   expect(menu.hidden).toBe(true);
 });
-
 it('scales the fold arrows with pinch zoom, within half to double size', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));

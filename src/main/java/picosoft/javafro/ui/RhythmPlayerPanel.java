@@ -4,7 +4,6 @@ import org.fife.ui.rsyntaxtextarea.SyntaxConstants;
 import org.fife.ui.rsyntaxtextarea.SyntaxScheme;
 import org.fife.ui.rsyntaxtextarea.Token;
 import org.fife.ui.rtextarea.RTextScrollPane;
-import org.fife.ui.rtextarea.TextMode;
 import picosoft.javafro.AppInfo;
 import picosoft.javafro.base.Rhythm;
 import picosoft.javafro.config.AppConfig;
@@ -258,35 +257,32 @@ public final class RhythmPlayerPanel extends JPanel {
         editor.setLineWrap(false);
         editor.getAccessibleContext().setAccessibleName("YAML definícia rytmu");
 
-        JCheckBoxMenuItem editMode = menuToggle("Prepisovanie", "insertModeItem",
-                "Prepnúť vkladanie a prepisovanie znakov (Insert)");
-        editMode.setAccelerator(KeyStroke.getKeyStroke("INSERT")); // only displayed, the editor binding below performs it
-        editMode.addActionListener(event -> applyEditMode(editMode.isSelected()));
+        // Insert toggles overwrite like the Prepisovanie key on the note keyboard.
         editor.getInputMap().put(KeyStroke.getKeyStroke("INSERT"), "toggleEditMode");
         editor.getActionMap().put("toggleEditMode", new AbstractAction() {
-            @Override public void actionPerformed(java.awt.event.ActionEvent event) {
-                editMode.setSelected(!editMode.isSelected());
-                applyEditMode(editMode.isSelected());
-            }
+            @Override public void actionPerformed(java.awt.event.ActionEvent event) { notePad.toggleOverwrite(); }
         });
-        JCheckBoxMenuItem notesMode = menuToggle("Noty", "notesModeItem",
-                "Zobraziť klávesnicu nôt pre nástroj pod kurzorom");
+        // Enabled shows the note keyboard (web: keyboard button left of the Editor menu).
+        JToggleButton keyboard = new JToggleButton(UiIcons.icon(UiIcons.Shape.KEYBOARD, 16));
+        keyboard.setName("keyboardButton");
+        keyboard.setToolTipText("Zobraziť alebo skryť klávesnicu nôt");
+        keyboard.getAccessibleContext().setAccessibleName("Klávesnica");
+        keyboard.setFocusable(false);
+        keyboard.setMargin(new Insets(2, 3, 2, 3));
         notePad.setVisible(false);
-        notesMode.addActionListener(event -> {
-            notePad.setVisible(notesMode.isSelected());
-            if (notesMode.isSelected()) updateNotePad();
+        keyboard.addActionListener(event -> {
+            notePad.setVisible(keyboard.isSelected());
+            if (keyboard.isSelected()) updateNotePad();
             revalidate(); repaint();
             editor.requestFocusInWindow();
         });
         JMenuItem expandAll = menuItem("Rozbaliť všetko", UiIcons.Shape.EXPAND, null, event -> setAllFolds(false));
         JMenuItem collapseAll = menuItem("Zbaliť všetko", UiIcons.Shape.COLLAPSE, null, event -> setAllFolds(true));
-        editMenuPopup.add(notesMode); editMenuPopup.add(editMode);
-        editMenuPopup.addSeparator();
         editMenuPopup.add(expandAll); editMenuPopup.add(collapseAll);
         JButton editorMenu = new JButton("Editor", UiIcons.icon(UiIcons.Shape.ARROW_DOWN, 12));
         editorMenu.setHorizontalTextPosition(SwingConstants.LEADING);
         editorMenu.setName("editorMenuButton");
-        editorMenu.setToolTipText("Noty, prepisovanie a zbalenie rytmov");
+        editorMenu.setToolTipText("Rozbalenie a zbalenie rytmov");
         editorMenu.setFocusable(false);
         editorMenu.setMargin(new Insets(2, 10, 2, 10));
         editorMenu.setFont(editorMenu.getFont().deriveFont(editorMenu.getFont().getSize2D() - 1f));
@@ -322,6 +318,7 @@ public final class RhythmPlayerPanel extends JPanel {
         fileName.setForeground(new Color(0x715C49));
         JPanel modes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         modes.setOpaque(false);
+        modes.add(keyboard);
         modes.add(editorMenu);
         modes.add(moveButton(UiIcons.Shape.ARROW_UP, "moveRhythmUpButton", "Posunúť rytmus pod kurzorom nad predchádzajúci", -1));
         modes.add(moveButton(UiIcons.Shape.ARROW_DOWN, "moveRhythmDownButton", "Posunúť rytmus pod kurzorom pod nasledujúci", 1));
@@ -394,20 +391,6 @@ public final class RhythmPlayerPanel extends JPanel {
     private int lineOf(int offset) {
         try { return editor.getLineOfOffset(offset); }
         catch (javax.swing.text.BadLocationException exception) { return -1; }
-    }
-
-    private void applyEditMode(boolean overwrite) {
-        editor.setTextMode(overwrite ? TextMode.OVERWRITE : TextMode.INSERT);
-        editor.requestFocusInWindow();
-    }
-
-    /** A checkbox item that keeps the Editor popup open, like the web menu. */
-    private static JCheckBoxMenuItem menuToggle(String text, String name, String tooltip) {
-        JCheckBoxMenuItem item = new JCheckBoxMenuItem(text);
-        item.setName(name);
-        item.setToolTipText(tooltip);
-        item.putClientProperty("CheckBoxMenuItem.doNotCloseOnMouseClick", Boolean.TRUE);
-        return item;
     }
 
     /** Rhythm name, transport, tempo and the Mixer / Dialect / Humanize sections (web playback-card). */
