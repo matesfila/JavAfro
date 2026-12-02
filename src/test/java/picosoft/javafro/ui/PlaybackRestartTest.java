@@ -186,7 +186,7 @@ public class PlaybackRestartTest {
             SwingUtilities.invokeAndWait(() -> {
                 assertTrue(((JButton) named(panel, "playButton")).isEnabled());
                 assertFalse(((JButton) named(panel, "stopButton")).isEnabled());
-                assertEquals("", ((JLabel) named(panel, "playbackStatus")).getText());
+                assertNull(named(panel, "playbackStatus"));
             });
             assertEquals(1, sessions.size());
         } finally { close(panel, sessions); }

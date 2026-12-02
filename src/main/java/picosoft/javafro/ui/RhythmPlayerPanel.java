@@ -51,7 +51,8 @@ public final class RhythmPlayerPanel extends JPanel {
     private final JSlider tempo;
     private final JSlider humanize;
     private final JSlider humanizeProbability;
-    private final JLabel status = new JLabel("");
+    /** Shows every error to the user, see {@link #showError(String)}; tests replace the dialog. */
+    private java.util.function.Consumer<String> errorReporter = this::showErrorDialog;
     private PlaybackSettings settings;
     private final MixerPanel mixer;
     private final DialectControls dialectControls = new DialectControls(dialect -> {
@@ -414,8 +415,6 @@ public final class RhythmPlayerPanel extends JPanel {
         JPanel transport = new JPanel(new GridLayout(1, 2, 6, 0));
         transport.setOpaque(false);
         transport.add(play); transport.add(stop);
-        status.setName("playbackStatus");
-        status.setForeground(SandTheme.MESSAGE);
 
         tempo.setName("tempoSlider");
         humanize.setName("humanizeSlider");
@@ -431,7 +430,6 @@ public final class RhythmPlayerPanel extends JPanel {
         stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
         stackAdd(stack, line(rhythmName), 0);
         stackAdd(stack, transport, 10);
-        stackAdd(stack, line(status), 4);
         JPanel tempoControls = TempoDial.controls(tempo);
         tempoControls.setName("liveControls");
         stackAdd(stack, tempoControls, 8);
@@ -518,7 +516,7 @@ public final class RhythmPlayerPanel extends JPanel {
     }
 
     private void newDocument() {
-        if (worker != null) { status.setText("Najprv stlač Stop"); return; }
+        if (worker != null) { showError("Najprv stlač Stop."); return; }
         String blank = "\"New rhythm\":\n  bpm: " + config.initialTempo() + "\n  timeSignature: \"4/4\"\n  stepsPerBeat: 4\n  tracks:\n    djembe: \"b.tt..s.\"\n";
         replaceDocument(new Draft(blank, "", 0, blank, null));
     }
@@ -526,7 +524,7 @@ public final class RhythmPlayerPanel extends JPanel {
     private void openHelp(HelpDocuments.Document document) {
         try { new HelpDocuments().open(document); }
         catch (IOException | RuntimeException exception) {
-            JOptionPane.showMessageDialog(this, exception.getMessage(), document.title, JOptionPane.ERROR_MESSAGE);
+            showError(exception);
         }
     }
 
@@ -580,7 +578,6 @@ public final class RhythmPlayerPanel extends JPanel {
             dialectYaml = editor.getText();
             selectedRhythmId = rhythm.name();
         }
-        status.setText("");
         setEditorStatus("", false);
         rhythmName.setText(rhythm.name());
         rhythmName.setToolTipText(rhythm.name());
@@ -830,7 +827,7 @@ public final class RhythmPlayerPanel extends JPanel {
             pendingPlayback = null;
             // A broken rhythm requested while another one plays stops the playback, then explains why.
             stopPlayback();
-            showError(exception);
+            showError("Prehrávanie sa nepodarilo: " + errorText(exception));
         }
     }
 
@@ -848,9 +845,7 @@ public final class RhythmPlayerPanel extends JPanel {
                 if (sequencer != session || session.isStopped() || pendingPlayback != request) return;
                 pendingPlayback = null;
                 applyPlaybackRequest(request);
-                status.setText("");
             }));
-            status.setText("Po skončení patternu: " + rhythm.name());
             stop.setEnabled(true);
             return;
         }
@@ -866,7 +861,6 @@ public final class RhythmPlayerPanel extends JPanel {
         play.setEnabled(!editor.getText().isBlank());
         stop.setEnabled(true);
         open.setEnabled(false);
-        status.setText("");
         worker = new SwingWorker<>() {
             protected Void doInBackground() throws Exception {
                 session.play(rhythm, controls);
@@ -890,8 +884,7 @@ public final class RhythmPlayerPanel extends JPanel {
                 play.setEnabled(!editor.getText().isBlank());
                 stop.setEnabled(false);
                 open.setEnabled(true);
-                status.setText("");
-                if (failure != null) showError(failure);
+                if (failure != null) showError("Prehrávanie sa nepodarilo: " + errorText(failure));
             }
         };
         worker.execute();
@@ -914,18 +907,34 @@ public final class RhythmPlayerPanel extends JPanel {
     public void stopPlayback() {
         pendingPlayback = null;
         if (sequencer != null) {
-            status.setText("");
             stop.setEnabled(false);
             sequencer.stop();
         }
     }
 
     private void showError(Throwable exception) {
-        status.setText("Chyba · skontroluj YAML alebo zvukový výstup");
-        JTextArea message = new JTextArea(exception.getMessage() == null ? exception.toString() : exception.getMessage(), 8, 65);
+        showError(errorText(exception));
+    }
+
+    private static String errorText(Throwable exception) {
+        return exception.getMessage() == null ? exception.toString() : exception.getMessage();
+    }
+
+    /** The one way to report an error to the user: the error dialog. Nothing is shown under Play/Stop. */
+    private void showError(String text) {
+        errorReporter.accept(text);
+    }
+
+    /** Lets tests capture errors instead of opening a modal dialog. */
+    void setErrorReporter(java.util.function.Consumer<String> reporter) {
+        errorReporter = reporter;
+    }
+
+    private void showErrorDialog(String text) {
+        JTextArea message = new JTextArea(text, 8, 65);
         message.setEditable(false);
         message.setLineWrap(true);
         message.setWrapStyleWord(true);
-        JOptionPane.showMessageDialog(this, new JScrollPane(message), "Rytmus sa nepodarilo prehrať", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(this, new JScrollPane(message), "Chyba", JOptionPane.ERROR_MESSAGE);
     }
 }

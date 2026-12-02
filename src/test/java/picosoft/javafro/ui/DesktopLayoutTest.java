@@ -63,8 +63,16 @@ public class DesktopLayoutTest {
             editor.setCaretPosition(3);
             assertEquals("", status.text());
             assertFalse(status.isInvalid());
-            assertEquals("", ((JLabel) NotePadTest.find(panel, "playbackStatus")).getText());
-            assertTrue(((JButton) NotePadTest.find(panel, "playButton")).isEnabled());
+            // No message line under Play/Stop: the error of the broken rhythm goes to the one error dialog.
+            assertNull(NotePadTest.find(panel, "playbackStatus"));
+            var play = (JButton) NotePadTest.find(panel, "playButton");
+            assertTrue(play.isEnabled());
+            var errors = new java.util.ArrayList<String>();
+            panel.setErrorReporter(errors::add);
+            play.doClick(0);
+            assertEquals(1, errors.size());
+            assertTrue(errors.get(0), errors.get(0).startsWith("Prehrávanie sa nepodarilo: "));
+            assertFalse(((JButton) NotePadTest.find(panel, "stopButton")).isEnabled());
             panel.errorHighlighter().refresh();
             String text = editor.getText();
             assertEquals(java.util.List.of("Broken: ["), panel.errorHighlighter().highlighted().stream()

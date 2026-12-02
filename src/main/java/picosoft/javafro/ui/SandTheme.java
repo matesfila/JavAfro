@@ -38,7 +38,6 @@ public final class SandTheme {
     public static final Color SLIDER = new Color(0x987047);
     public static final Color TRACK = new Color(0xD3C2AC);
     public static final Color KEY = new Color(0xF2EADF);
-    public static final Color MESSAGE = new Color(0x8D4E35);
     public static final Color ERROR = new Color(0xA23F2D);
     public static final Color ERROR_BACKGROUND = new Color(0xFFF3ED);
 
