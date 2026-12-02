@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { YamlEditor, type EditorInputMode, type YamlEditorHandle } from './Editor';
 import { AboutDialog } from './AboutDialog';
+import { ErrorDialog } from './ErrorDialog';
 import { SettingsPanel } from './SettingsPanel';
 import { MenuDropdown } from './MenuDropdown';
 import { TempoControl } from './TempoControl';
@@ -78,7 +79,7 @@ export function App() {
   const [pendingRhythm, setPendingRhythm] = useState<Rhythm | null>(null);
   const liveToggledAt = useRef(Number.NEGATIVE_INFINITY);
   const [isLiveOpen, setLiveOpen] = useState(false);
-  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [isPlaying, setPlaying] = useState(false);
   const [isStarting, setStarting] = useState(false);
   const [isLoading, setLoading] = useState(false);
@@ -95,7 +96,7 @@ export function App() {
   const busy = isPlaying || isStarting;
   const displayedRhythm = playingRhythm ?? rhythm;
   // Shown in the header slot next to the logo, so messages never resize the editor. Rhythm errors are
-  // only underlined in the editor; their text appears when the broken rhythm is played.
+  // only underlined in the editor; their text appears in the error dialog when the broken rhythm is played.
   const editorStatus = busy && source !== playingSource.current ? 'Upravené · stlač Play' : '';
   const primaryDisabled = !source.trim() || isLoading;
   const caretRhythmId = parsedDocument.source === source ? entryAtCaret(parsedDocument.entries, source, caretOffset)?.id : undefined;
@@ -124,6 +125,11 @@ export function App() {
     const next = mix.map((track, i) => ({ ...track, muted: !unsolo && i !== index }));
     setMixes(previous => ({ ...previous, [mixerKey(displayedRhythm)]: next }));
     engine.current?.setTrackMix(next);
+  }
+
+  /** The one way to report an error to the user: it opens the error dialog. */
+  function showError(text: string) {
+    setError(text);
   }
 
   function updateControls(next: Controls) { controlsRef.current = next; setControls(next); }
@@ -221,7 +227,6 @@ export function App() {
       activeDraft.current = draft;
       setModified(hasUnsavedChanges(draft));
     }
-    setMessage('');
   }
 
   function requestReplacement(text: string, name: string, fold = true) {
@@ -258,14 +263,14 @@ export function App() {
       if (!response.ok) throw new Error('Predvolený YAML sa nepodarilo načítať. Otvor vlastný súbor.');
       const text = await response.text();
       if (request === loadRequest.current) applySource(text, config.initialRhythm.split('/').at(-1)!, true, undefined, false);
-    } catch (error) { if (request === loadRequest.current) setMessage((error as Error).message); }
+    } catch (error) { if (request === loadRequest.current) showError((error as Error).message); }
     finally { if (request === loadRequest.current) setLoading(false); }
   }
 
   useEffect(() => {
     engine.current = new AudioEngine(() => controlsRef.current, message => {
       playRequest.current++;
-      setMessage(message); setPlaying(false); setStarting(false); setPlayingRhythm(null); setPendingRhythm(null);
+      showError(message); setPlaying(false); setStarting(false); setPlayingRhythm(null); setPendingRhythm(null);
     }, undefined, config.humanizeMaxOffsetMs, config.humanizeApplianceProbability);
     try {
       draftStore.current = new DraftStore(window.localStorage, `javafro:draft:v1:${import.meta.env.BASE_URL}`);
@@ -311,20 +316,19 @@ export function App() {
       updateControls(controlsFor(rhythm, activeDraft.current));
       syncedSource.current = source;
       syncedRhythmId.current = rhythm.id;
-      setMessage('');
     }
   }, [rhythm, parsedDocument.source, source, busy]);
 
   async function openFile(file: File) {
-    if (busy) { setMessage('Pred otvorením iného rytmu stlač Stop.'); return; }
-    if (!/\.ya?ml$/i.test(file.name)) { setMessage('Vyber súbor .yaml alebo .yml.'); return; }
-    if (file.size > 3 * 1024 * 1024) { setMessage('YAML je príliš veľký (limit 3 MB).'); return; }
+    if (busy) { showError('Pred otvorením iného rytmu stlač Stop.'); return; }
+    if (!/\.ya?ml$/i.test(file.name)) { showError('Vyber súbor .yaml alebo .yml.'); return; }
+    if (file.size > 3 * 1024 * 1024) { showError('YAML je príliš veľký (limit 3 MB).'); return; }
     const request = ++loadRequest.current;
     setLoading(true);
     try {
       const text = await file.text();
       if (request === loadRequest.current) requestReplacement(text, file.name);
-    } catch (error) { if (request === loadRequest.current) setMessage(`Súbor sa nepodarilo otvoriť: ${(error as Error).message}`); }
+    } catch (error) { if (request === loadRequest.current) showError(`Súbor sa nepodarilo otvoriť: ${(error as Error).message}`); }
     finally { if (request === loadRequest.current) setLoading(false); }
   }
 
@@ -364,7 +368,7 @@ export function App() {
       const nextControls = syncedSource.current !== source || syncedRhythmId.current !== parsed.id
         ? controlsFor(parsed, activeDraft.current)
         : controlsRef.current;
-      setStarting(true); setPendingRhythm(parsed); setMessage(isPlaying ? `Po skončení patternu: ${parsed.name}` : '');
+      setStarting(true); setPendingRhythm(parsed);
       const started = await engine.current!.start(parsed, nextControls, mixes[mixerKey(parsed)] ?? []);
       if (request !== playRequest.current) return;
       if (started) {
@@ -372,13 +376,12 @@ export function App() {
         syncedSource.current = source; syncedRhythmId.current = parsed.id;
         playingSource.current = source;
         setPlayingRhythm(parsed); setPlaying(true);
-        setMessage('');
       }
     } catch (error) {
       if (request !== playRequest.current) return;
       // A broken rhythm requested while another one plays stops the playback, then explains why.
       if (isPlaying || isStarting) stop();
-      setMessage(`Prehrávanie sa nepodarilo: ${(error as Error).message}`);
+      showError(`Prehrávanie sa nepodarilo: ${(error as Error).message}`);
     } finally { if (request === playRequest.current) { setStarting(false); setPendingRhythm(null); } }
   }
 
@@ -437,7 +440,6 @@ export function App() {
   function stop() {
     playRequest.current++;
     engine.current?.stop(); setPlaying(false); setStarting(false); setPlayingRhythm(null); setPendingRhythm(null);
-    setMessage('');
   }
 
   function save() {
@@ -453,15 +455,14 @@ export function App() {
       if (playingSource.current === source) playingSource.current = exported;
       if (activeDraft.current) persistDraft({ ...activeDraft.current, source: exported, savedSource: exported,
         caretOffset: Math.min(caretRef.current, exported.length), controls: undefined });
-      setMessage('Súbor je pripravený na uloženie.');
       return true;
-    } catch (error) { setMessage((error as Error).message); return false; }
+    } catch (error) { showError((error as Error).message); return false; }
   }
 
   function drop(event: DragEvent) {
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault(); setDragging(false);
-    if (event.dataTransfer.files.length !== 1) { setMessage('Presuň práve jeden YAML súbor.'); return; }
+    if (event.dataTransfer.files.length !== 1) { showError('Presuň práve jeden YAML súbor.'); return; }
     void openFile(event.dataTransfer.files[0]);
   }
 
@@ -575,7 +576,6 @@ export function App() {
             <button className="button play" aria-pressed={busy} {...primaryProps} disabled={primaryDisabled} title={primaryTitle}><PlayIcon />Play</button>
             <button className="button stop" {...stopProps} disabled={!busy}><span className="stop-square" />Stop</button>
           </div>
-          {message && <p className="playback-message" role="status">{message}</p>}
           <TempoControl value={controls.bpm} minimum={config.minimumTempo} maximum={config.maximumTempo}
             limit={Math.max(1000, config.maximumTempo, displayedRhythm?.bpm ?? 0)}
             onChange={editTempo} />
@@ -626,8 +626,10 @@ export function App() {
     </dialog>
     <LiveView open={isLiveOpen} onClose={() => setLiveOpen(false)}
       playing={busy} buttonProps={liveProps} playDisabled={primaryDisabled} bpm={controls.bpm}
-      rhythmName={displayedRhythm?.name} neighbors={rhythmNeighbors(parsedDocument.entries, pendingRhythm?.id ?? playingRhythm?.id ?? caretRhythmId ?? displayedRhythm?.id)} message={message}
+      rhythmName={displayedRhythm?.name} neighbors={rhythmNeighbors(parsedDocument.entries, pendingRhythm?.id ?? playingRhythm?.id ?? caretRhythmId ?? displayedRhythm?.id)}
       mixer={isLiveOpen ? renderMixer('live-') : null} />
+    {/* After LiveView, so an error from the Live view is shown above it. */}
+    <ErrorDialog message={error} onClose={() => setError('')} />
   </div>;
 }
 

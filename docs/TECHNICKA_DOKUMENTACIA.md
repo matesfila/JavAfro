@@ -263,7 +263,8 @@ Web používa funkčné komponenty a moduly; hlavnou stavovou triedou je `AudioE
 | Súbor / typ | Zodpovednosť |
 | --- | --- |
 | `main.tsx` | Pripojí React `App`, štýly a inicializuje offline podporu. |
-| `App.tsx` / `App` | Koordinuje zdrojový YAML, kurzor, vybraný a prehrávaný rytmus, validáciu, súbory, uloženie, živé ovládanie a mix. Počítadlá požiadaviek chránia stav pred oneskorenými výsledkami otvorenia a Play. |
+| `App.tsx` / `App` | Koordinuje zdrojový YAML, kurzor, vybraný a prehrávaný rytmus, validáciu, súbory, uloženie, živé ovládanie a mix. Počítadlá požiadaviek chránia stav pred oneskorenými výsledkami otvorenia a Play. Všetky chyby (prehrávanie, otvorenie, uloženie, prerušenie zvuku) hlási jediná funkcia `showError()`; pod Play ani v Živom hraní sa nezobrazujú žiadne správy. |
+| `ErrorDialog.tsx` / `ErrorDialog` | Jediné miesto na zobrazenie chýb: modálny `dialog` (`role="alertdialog"`) s nadpisom Chyba, textom a tlačidlom OK. Je vykreslený za `LiveView`, takže sa otvorí aj nad Živým hraním. Chyby konceptu ostávajú ako trvalý stav v `HeaderStatus`. |
 | `SettingsPanel.tsx` / `SettingsPanel` | Zobrazuje jednu sadu ovládačov ako desktopový `details` alebo mobilné tlačidlo a natívny modálny `dialog`. Riadi otvorenie a zatvorenie; hodnoty drží nadradený `App`, takže zatvorenie ani zmena rozloženia nastavenia nemaže. |
 | `MenuDropdown.tsx` / `MenuDropdown` | Tlačidlo s rozbaľovacou ponukou (ponuka Editor v lište editora: Rozbaliť/Zbaliť všetko; režim zápisu prepína samostatné tlačidlo klávesnice vľavo od nej). Panel je `position: fixed`, aby ho neorezala karta editora s `overflow: hidden`. Zatvorí sa Escape, kliknutím mimo, zmenou veľkosti okna a kliknutím na položku bez `data-keep-open`. |
 | `HeaderStatus.tsx` / `HeaderStatus` | Správy editora („Upravené · stlač Play“, chyby konceptu; chyby rytmov sa len podčiarknu v editore) v hlavičke medzi logom a ponukou Súbor. Miesto má vždy rovnakú veľkosť (`flex: 1 1 0`), takže správa nemení rozloženie; text sa oreže na dva riadky a ťuknutie ho otvorí celý ako prekrytie pod hlavičkou (zavrie ho ťuknutie mimo, Escape alebo nová správa). Tlačidlo neberie fokus editoru. |
@@ -370,8 +371,8 @@ parsuje zvlášť. Miesto chyby sa nájde opakovanou validáciou častí rytmu (
 jednotlivé tracky, `base` a položky `variations`). Editor podčiarkne vlnovkou
 chybný riadok aj riadok s menom rytmu (viditeľné aj pri zbalenom rytme): web
 `rhythm-diagnostics.ts`, desktop `ui/RhythmErrorHighlighter.java`. Text chyby sa
-v hlavičke neukazuje; zobrazí sa až pri prehraní chybného rytmu (web v správe pod
-Play, desktop v dialógu). Potiahnutie alebo Play na chybný rytmus počas hrania
+v hlavičke neukazuje; zobrazí sa až pri prehraní chybného rytmu (web aj desktop
+v chybovom dialógu). Potiahnutie alebo Play na chybný rytmus počas hrania
 prehrávanie zastaví a ukáže chybu. Pevné miesto hlavičky vedľa loga (desktop
 `HeaderStatus.java`, web `HeaderStatus.tsx`) ukazuje už len „Upravené · stlač Play“
 a chyby konceptu. Webové Uložiť používa YAML dokumentový model: zachová celý súbor

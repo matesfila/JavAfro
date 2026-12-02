@@ -8,11 +8,11 @@ import type { RhythmNeighbors } from './rhythm-navigation';
  * and Stop while playing. Swiping it switches rhythms: → next, ← previous; ↑ / ↓ changes the tempo.
  * A small Mixer button at the bottom opens the mixer in a dialog.
  */
-export function LiveView({ open, onClose, playing, buttonProps, playDisabled, rhythmName, neighbors, message, bpm, mixer }: {
+export function LiveView({ open, onClose, playing, buttonProps, playDisabled, rhythmName, neighbors, bpm, mixer }: {
   open: boolean; onClose: () => void;
   /** Click (Play/Stop) and swipe handlers of the big button. */
   playing: boolean; buttonProps: ButtonHTMLAttributes<HTMLButtonElement>; playDisabled: boolean;
-  rhythmName?: string; neighbors: RhythmNeighbors | null; message: string; bpm: number;
+  rhythmName?: string; neighbors: RhythmNeighbors | null; bpm: number;
   /** The mixer controls shown in the Mixer dialog. */
   mixer: ReactNode;
 }) {
@@ -41,7 +41,6 @@ export function LiveView({ open, onClose, playing, buttonProps, playDisabled, rh
       <output className="live-bpm" aria-label="Tempo">{bpm}<small>BPM</small></output>
       <button type="button" className="button live-close" aria-label="Zavrieť živé hranie" title="Zavrieť živé hranie" onClick={onClose}><CloseIcon /></button>
     </header>
-    {message && <p className="live-message" role="status">{message}</p>}
     <div className="live-buttons">
       <button type="button" className={'button live-primary ' + (playing ? 'stop' : 'play')} {...buttonProps}
         disabled={!playing && playDisabled} aria-pressed={playing}

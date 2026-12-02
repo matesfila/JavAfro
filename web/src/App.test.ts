@@ -34,6 +34,8 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
+const errorDialog = () => document.querySelector<HTMLDialogElement>('dialog.error-dialog')!;
+
 function editor() {
   return EditorView.findFromDOM(document.querySelector('.cm-content')!)!;
 }
@@ -242,7 +244,14 @@ it('only underlines a broken rhythm and shows its error when it is played', asyn
   expect(play.disabled).toBe(false);
   await act(() => { editor().dispatch({ selection: { anchor: 0 } }); play.click(); });
   await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(document.querySelector('.playback-message')?.textContent).toContain('?');
+  expect(document.querySelector('.playback-message')).toBeNull();
+  const dialog = errorDialog();
+  expect(dialog.open).toBe(true);
+  expect(dialog.textContent).toContain('?');
+  // OK (or Escape) closes the dialog and clears the error.
+  await act(async () => { dialog.close(); dialog.dispatchEvent(new Event('close')); });
+  expect(errorDialog().open).toBe(false);
+  expect(errorDialog().querySelector('.error-text')!.textContent).toBe('');
   expect(slot.textContent).toBe('');
 });
 
@@ -516,7 +525,9 @@ it('plays next to a broken rhythm; swiping onto it stops playback and shows its 
   expect(startedIds(start)).toEqual(['One']);
   expect(stop).toHaveBeenCalled();
   expect(mainButton().textContent).toBe('Play');
-  expect(document.querySelector('.playback-message')?.textContent).toContain('Two');
+  expect(document.querySelector('.playback-message')).toBeNull();
+  expect(errorDialog().open).toBe(true);
+  expect(errorDialog().textContent).toContain('Two');
   expect(editor().state.doc.toString().slice(editor().state.selection.main.head).startsWith('Two:')).toBe(true);
 });
 
@@ -716,7 +727,8 @@ it('shows the rhythm queued by swiping Stop in Živé hranie before the current 
   await act(() => vi.advanceTimersByTimeAsync(400));
   await swipe(button, 80);
   expect(rhythms()).toBe('One←Two→Three');
-  expect(live.querySelector('.live-message')!.textContent).toBe('Po skončení patternu: Two');
+  // The queued rhythm shows only in the rhythm row; there is no info line.
+  expect(live.querySelector('.live-message, [role="status"]')).toBeNull();
   // A further swipe walks on from the queued rhythm, not from the one still playing.
   await swipe(button, 80);
   expect(startedIds(start)).toEqual(['One', 'Two', 'Three']);
@@ -798,4 +810,21 @@ it('collapses and expands every rhythm from the Editor menu and closes it', asyn
   await editorMenu('Rozbaliť všetko');
   expect(menu.hidden).toBe(true);
   expect(folds()).toBe(0);
+});
+
+it('shows a playback error from the Live view in the error dialog, not under the button', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
+  vi.spyOn(AudioEngine.prototype, 'start').mockRejectedValue(new Error('Zvuk sa nepodarilo spustiť.'));
+  await act(() => root.render(createElement(App)));
+  await act(() => vi.advanceTimersByTimeAsync(200));
+  await click('Live!');
+  const live = document.querySelector<HTMLDialogElement>('dialog.live-dialog')!;
+  await act(async () => live.querySelector<HTMLButtonElement>('.live-primary')!.click());
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(live.querySelector('.live-message')).toBeNull();
+  expect(errorDialog().open).toBe(true);
+  expect(errorDialog().getAttribute('role')).toBe('alertdialog');
+  expect(errorDialog().textContent).toContain('Prehrávanie sa nepodarilo: Zvuk sa nepodarilo spustiť.');
+  // Rendered after the Live view, so showModal() puts it on top.
+  expect(live.compareDocumentPosition(errorDialog()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
