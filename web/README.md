@@ -267,6 +267,9 @@ napríklad `http://192.168.1.66:4180/`; virtuálne adaptéry sa na telefóne nep
    Odporúčané overenie: zapni na telefóne režim lietadlo, aplikáciu zatvor a znovu
    otvor z ikonky, vyber iný rytmus a stlač Play.
 
+Na iPhone hrá zvuk aj v tichom režime (iOS 16.4+). Ako hudobný prehrávač pritom
+pozastaví hudbu z iných aplikácií.
+
 Ručné povolenie dôvery je požiadavka iOS pre vlastný lokálny certifikát:
 [postup Apple](https://support.apple.com/en-gb/102390). HTTP adresa počítača
 samotná offline PWA neumožňuje; HTTPS nevyžaduje verejný internetový server.

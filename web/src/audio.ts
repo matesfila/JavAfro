@@ -250,6 +250,9 @@ export class AudioEngine {
 
   private openContext() {
     this.discardContext();
+    // iOS mutes the default "ambient" session in silent mode; a music player needs "playback".
+    const session = (globalThis.navigator as (Navigator & { audioSession?: { type: string } }) | undefined)?.audioSession;
+    if (session) session.type = 'playback';
     const context = new AudioContext({ latencyHint: 'interactive' });
     this.context = context;
     context.onstatechange = () => {

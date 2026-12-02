@@ -54,6 +54,15 @@ async function finishSwitch(starting: Promise<boolean>, onStarted = () => {}) {
 const masters = () => context.gains.filter(gain => gain.connect.mock.calls.some(([target]) => target === context.destination));
 
 describe('audio lifecycle', () => {
+  it('asks iOS for a playback audio session, so the silent switch does not mute it', async () => {
+    const audioSession = { type: 'auto' };
+    vi.stubGlobal('navigator', { audioSession });
+    const engine = new AudioEngine(() => ({ bpm: 120, humanize: 0, dialect: [0, 0, 0, 0] }), vi.fn());
+    await engine.start(rhythm);
+    expect(audioSession.type).toBe('playback');
+    engine.stop();
+  });
+
   it('starts a ready pattern immediately, without extra startup padding', async () => {
     const engine = new AudioEngine(() => ({ bpm: 120, humanize: 0, dialect: [0, 0, 0, 0] }), vi.fn());
     await engine.start(rhythm);
