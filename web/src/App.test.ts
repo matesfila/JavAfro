@@ -796,6 +796,24 @@ it('scales the fold arrows with pinch zoom, within half to double size', async (
   expect(zoom()).toBe('0.5');
 });
 
+it('hides the scroll indicators only while pinching', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
+  await act(() => root.render(createElement(App)));
+  const view = editor();
+  const touch = (type: string, count: number) => {
+    const touches = Array.from({ length: count }, (_, id) => ({ target: view.contentDOM, clientX: 100 + id * 100, clientY: 100 }));
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'touches', { value: touches });
+    view.scrollDOM.dispatchEvent(event);
+  };
+  touch('touchstart', 2);
+  touch('touchmove', 2);
+  // The re-measure rewrites the editor's classes; the marker must survive it.
+  expect(view.dom.hasAttribute('data-pinch')).toBe(true);
+  touch('touchend', 1);
+  expect(view.dom.hasAttribute('data-pinch')).toBe(false);
+});
+
 it('collapses and expands every rhythm from the Editor menu and closes it', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));

@@ -32,6 +32,12 @@ const theme = EditorView.theme({
   '.cm-selectionBackground': { background: '#e4d5c1' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { background: '#d5b58c' },
   '&.cm-overwrite .cm-cursor': { borderLeftWidth: '0', borderBottom: '2px solid #745137', width: '0.6em' },
+  // iOS does not move its scroll indicators when the pinch changes the content size and CodeMirror
+  // then corrects scrollTop (away from the top of the document): the bars float into the text, and
+  // hiding them with scrollbar CSS keeps the stale position. A non-scrollable (overflow: hidden)
+  // element gets no native scroll view at all, so iOS builds fresh indicators after the pinch.
+  // scrollTop is kept, and CodeMirror can still set it.
+  '&[data-pinch] .cm-scroller': { overflow: 'hidden' },
 });
 
 export type EditorInputMode = 'notes' | 'keyboard' | 'surface';
@@ -68,6 +74,8 @@ function enablePinchZoom(editor: EditorView) {
   function handleTouch(event: TouchEvent) {
     if (event.touches.length !== 2 || event.type === 'touchcancel') {
       pinch = null;
+      // A data attribute, because CodeMirror rewrites the editor's class attribute on reconfigure.
+      delete editor.dom.dataset.pinch;
       return;
     }
     const [a, b] = Array.from(event.touches);
@@ -79,6 +87,7 @@ function enablePinchZoom(editor: EditorView) {
       pinch = { distance, fontSize: parseFloat(getComputedStyle(editor.contentDOM).fontSize) };
       // The size before the first pinch is the one the arrows were designed for.
       baseFontSize ??= pinch.fontSize;
+      editor.dom.dataset.pinch = '';
       return;
     }
     const size = Math.min(72, Math.max(8, pinch.fontSize * distance / pinch.distance));
