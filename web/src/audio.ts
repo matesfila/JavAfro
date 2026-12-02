@@ -18,6 +18,16 @@ interface PlaybackGraph {
   disconnected?: boolean;
 }
 
+/** How long Play waits for the system to resume audio before it reports a failure. */
+const RESUME_TIMEOUT_MS = 2000;
+
+/** Resolve when `resumed` settles or after `ms`, whichever comes first; a rejection still propagates. */
+async function resumeWithin(resumed: Promise<void>, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try { await Promise.race([resumed, new Promise<void>(resolve => { timer = setTimeout(resolve, ms); })]); }
+  finally { clearTimeout(timer); }
+}
+
 export class AudioEngine {
   private context: AudioContext | null = null;
   private buffers = new Map<string, AudioBuffer>();
@@ -73,29 +83,27 @@ export class AudioEngine {
 
   async start(rhythm: Rhythm, initial: Controls = this.controls(), mix: TrackMix[] = this.mix): Promise<boolean> {
     this.cancelPendingStart();
-    const request = this.request;
     initial = { ...initial, dialect: [...initial.dialect] };
     mix = mix.map(track => ({ ...track }));
     validateControls(initial, rhythm.stepsPerBeat);
     if (mix.some(track => !Number.isFinite(track.volume) || track.volume < 0 || track.volume > 200)) {
       throw new Error('Hlasitosť tracku musí byť 0–200 %.');
     }
-    if (!this.context || this.context.state === 'closed') {
-      this.context = new AudioContext({ latencyHint: 'interactive' });
-      this.buffers.clear(); this.pending.clear();
-      this.context.onstatechange = () => {
-        if (this.active && this.context?.state !== 'running') {
-          this.stop();
-          this.onError('Zvuk prerušil systém. Pre pokračovanie stlač Play.');
-        }
-      };
+    // iOS can leave a context "interrupted" (e.g. after the Save or Open sheet); its resume() never settles.
+    if (!this.context || this.context.state === 'closed' || (this.context.state as string) === 'interrupted') {
+      this.openContext();
     }
-    const context = this.context;
+    const context = this.context!;
+    const request = this.request; // after openContext(), which may stop the old playback
     // Called directly from the Play gesture, before any file/network await (iOS).
     const resumed = context.resume();
-    await Promise.all([resumed, this.load(context, rhythm)]);
+    await Promise.all([resumeWithin(resumed, RESUME_TIMEOUT_MS), this.load(context, rhythm)]);
     if (request !== this.request) return false;
-    if (context.state !== 'running') throw new Error('Zvuk sa nepodarilo spustiť. Skús znova stlačiť Play.');
+    if (context.state !== 'running') {
+      // A context that will not resume is dropped, so the next Play creates a fresh one inside its gesture.
+      if (this.context === context) this.discardContext();
+      throw new Error('Zvuk sa nepodarilo spustiť. Skús znova stlačiť Play.');
+    }
     if (this.active) {
       // The look-ahead scheduler may already have queued the start of the next
       // loop. Replace that unplayed loop rather than making the user wait another.
@@ -238,6 +246,29 @@ export class AudioEngine {
       }
       return loading;
     }));
+  }
+
+  private openContext() {
+    this.discardContext();
+    const context = new AudioContext({ latencyHint: 'interactive' });
+    this.context = context;
+    context.onstatechange = () => {
+      if (this.context === context && this.active && context.state !== 'running') {
+        this.stop();
+        this.onError('Zvuk prerušil systém. Pre pokračovanie stlač Play.');
+      }
+    };
+  }
+
+  /** Close the current context; its buffers and audio nodes cannot be used by another one. */
+  private discardContext() {
+    const context = this.context;
+    if (!context) return;
+    if (this.active) this.stop();
+    this.context = null;
+    this.buffers.clear(); this.pending.clear();
+    context.onstatechange = null;
+    if (context.state !== 'closed') void context.close().catch(() => { /* already closed */ });
   }
 
   private disconnectGraph(graph: PlaybackGraph) {

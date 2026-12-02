@@ -303,6 +303,9 @@ a voliteľný pan; `Hit` pridáva čas, nástroj a index tracku.
 
 Play parsuje rytmus pod kurzorom a zavolá `AudioEngine.start()`. Engine obnoví
 `AudioContext` priamo z používateľského gesta a prednačíta potrebné WAV buffery.
+Kontext, ktorý iOS nechal v stave `interrupted` (napr. po dialógu Uložiť alebo
+Otvoriť), zahodí a vytvorí nový. Ak sa `resume()` nedokončí do 2 s, kontext zahodí
+a Play skončí chybou, takže ďalšie Play začne s novým kontextom namiesto ticha.
 Generačné počítadlo zneplatní oneskorený štart po Stop alebo novom Play.
 Počas načítania nového rytmu pôvodný plánovač pokračuje so svojím nastavením
 a mixom. Po pripravení bufferov sa nový rytmus zaradí na najbližší koniec

@@ -384,4 +384,37 @@ describe('audio lifecycle', () => {
     expect(context.sources.every(source => source.stop.mock.calls.length === 1)).toBe(true);
     engine.dispose();
   });
+
+  it('replaces a context that iOS left interrupted (e.g. after the Save or Open sheet) and plays', async () => {
+    const engine = new AudioEngine(() => ({ bpm: 120, humanize: 0, dialect: [0, 0, 0, 0] }), vi.fn());
+    await engine.start(rhythm);
+    engine.stop();
+    const interrupted = context;
+    interrupted.state = 'interrupted';
+    // WebKit keeps resume() of an interrupted context pending until the interruption ends.
+    interrupted.resume = vi.fn(() => new Promise<void>(() => {}));
+    expect(await engine.start(rhythm)).toBe(true);
+    expect(context).not.toBe(interrupted);
+    expect(interrupted.close).toHaveBeenCalledOnce();
+    expect(interrupted.resume).not.toHaveBeenCalled();
+    expect(context.sources[0].start).toHaveBeenCalled();
+    engine.dispose();
+  });
+
+  it('reports a resume that never settles instead of staying silent, then retries with a fresh context', async () => {
+    const engine = new AudioEngine(() => ({ bpm: 120, humanize: 0, dialect: [0, 0, 0, 0] }), vi.fn());
+    await engine.start(rhythm);
+    engine.stop();
+    const stuck = context;
+    stuck.state = 'suspended';
+    stuck.resume = vi.fn(() => new Promise<void>(() => {}));
+    const failed = expect(engine.start(rhythm)).rejects.toThrow('Zvuk sa nepodarilo spustiť');
+    await vi.advanceTimersByTimeAsync(2000);
+    await failed;
+    expect(stuck.close).toHaveBeenCalledOnce();
+    expect(await engine.start(rhythm)).toBe(true);
+    expect(context).not.toBe(stuck);
+    expect(context.sources[0].start).toHaveBeenCalled();
+    engine.dispose();
+  });
 });
