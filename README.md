@@ -131,7 +131,7 @@ zobrazí pod hlavičkou a zavrie sa kliknutím mimo, klávesom Escape alebo novo
 
 Okno je rozložené ako webová verzia (vzhľad FlatLaf v teplých papierových farbách):
 vľavo editor s názvom súboru (`*` pri neuložených zmenách textu, tempa alebo dialectu),
-tlačidlom klávesnice, ponukou **Editor** (**Rozbaliť všetko**, **Zbaliť všetko**) a šípkami **↑/↓**; vpravo názov
+tlačidlom klávesnice, ponukou **Editor** (**Rozbaliť všetko**, **Zbaliť všetko**, **Riadok**, **Rytmus**) a šípkami **↑/↓**; vpravo názov
 rytmu pod kurzorom, **Play/Stop**, tempo a rozbaľovacie panely **Mixer**, **Dialect**
 (s tlačidlom **Vynulovať**) a **Humanize**. Okno má najmenej 900 × 600 px.
 Jeden súbor `.yaml` alebo `.yml` možno tiež presunúť z Prieskumníka priamo do okna
@@ -177,7 +177,19 @@ zbalené rytmy zostanú zbalené a presun sa vráti jedným krokom späť (Ctrl+
 rytme (šípka hore), poslednom rytme (šípka dole) alebo neplatnom YAML sa nič nezmení.
 
 Desktop používa fyzickú klávesnicu na úpravu YAML. Ponuka **Editor** vpravo v lište editora
-obsahuje **Rozbaliť všetko** / **Zbaliť všetko**, ktoré rozbalia alebo zbalia všetky rytmy.
+obsahuje **Rozbaliť všetko** / **Zbaliť všetko**, ktoré rozbalia alebo zbalia všetky rytmy,
+a pod oddeľovačom podponuky **Riadok** a **Rytmus** (rovnako na webe):
+
+| Položka | Skratka | Čo urobí |
+|---|---|---|
+| **Riadok → Duplikovať** | Ctrl+D | Skopíruje riadok pod kurzorom (alebo všetky označené riadky) pod neho; kurzor prejde do kópie. |
+| **Riadok → Zakomentovať** | Ctrl+/ | Pridá `# ` na začiatok riadku (alebo označených riadkov). Ak sú už všetky zakomentované, komentár odstráni. |
+| **Rytmus → Duplikovať** | Ctrl+Shift+D | Vloží pod rytmus pod kurzorom jeho kópiu s názvom `názov - kópia` (ak už existuje, `názov - kópia 2` atď.). |
+| **Rytmus → Zakomentovať** | Ctrl+Shift+/ | Zakomentuje všetky riadky rytmu pod kurzorom. Na zakomentovanom rytme ho znova odkomentuje. |
+
+Rytmus siaha od riadka s jeho názvom po posledný odsadený riadok; komentáre a prázdne riadky pod
+ním sa nemenia. Každý príkaz sa vráti jedným krokom späť (Ctrl+Z). Na webe na Macu sa namiesto
+Ctrl používa ⌘. Ak klávesnica nemá `/` bez Shiftu (napr. slovenská), funguje lomka na numerickej klávesnici.
 
 Tlačidlo s ikonou klávesnice vľavo od ponuky **Editor** zapína a vypína klávesnicu nôt.
 Zapnuté tlačidlo zobrazí pod editorom klávesnicu nôt ako na webe: noty nástroja,

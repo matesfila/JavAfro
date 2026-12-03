@@ -753,11 +753,15 @@ it('groups the Súbor menu into Súbory and Pomoc, with Live! next to it, withou
   expect(document.querySelector('.header-controls > .live-button svg')).not.toBeNull();
 });
 
-it('lists only folding in the Editor menu, which replaces Úpravy', async () => {
+it('lists folding and the Riadok and Rytmus submenus in the Editor menu, which replaces Úpravy', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
   const menu = document.querySelector<HTMLElement>('.editor-menu .menu-dropdown')!;
-  expect(Array.from(menu.children, item => item.textContent)).toEqual(['Rozbaliť všetko', 'Zbaliť všetko']);
+  expect(Array.from(menu.children, item => item.getAttribute('role') === 'separator' ? '---' : item.getAttribute('role') === 'menu' ? null : item.textContent))
+    .toEqual(['Rozbaliť všetko', 'Zbaliť všetko', '---', 'Riadok', null, 'Rytmus', null]);
+  for (const submenu of menu.querySelectorAll('.submenu')) {
+    expect(Array.from(submenu.querySelectorAll('.menu-item > span:first-child'), item => item.textContent)).toEqual(['Duplikovať', 'Zakomentovať']);
+  }
   expect(Array.from(document.querySelectorAll('.header-controls button'), button => button.textContent)).not.toContain('Úpravy');
   await click('Editor');
   expect(menu.hidden).toBe(false);
@@ -766,6 +770,36 @@ it('lists only folding in the Editor menu, which replaces Úpravy', async () => 
   await click('Editor');
   await act(() => document.querySelector('.file-name')!.dispatchEvent(new Event('pointerdown', { bubbles: true })));
   expect(menu.hidden).toBe(true);
+});
+it('duplicates and comments lines and rhythms from the Editor submenus and shortcuts', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
+  await act(() => root.render(createElement(App)));
+  const view = editor();
+  unfoldAll(view);
+  const item = (submenu: string, label: string) => Array.from(document.querySelectorAll<HTMLButtonElement>('.editor-menu .submenu[aria-label="' + submenu + '"] .menu-item'))
+    .find(button => button.firstElementChild?.textContent === label)!;
+  const use = async (submenu: string, label: string) => {
+    await click('Editor');
+    const submenuButton = Array.from(document.querySelectorAll<HTMLButtonElement>('.editor-menu .submenu-button')).find(button => button.textContent === submenu)!;
+    if (submenuButton.getAttribute('aria-expanded') !== 'true') await act(() => submenuButton.click());
+    expect(document.querySelector('.editor-menu .menu-dropdown')!.hasAttribute('hidden')).toBe(false);
+    await act(() => item(submenu, label).click());
+    expect(document.querySelector('.editor-menu .menu-dropdown')!.hasAttribute('hidden')).toBe(true);
+  };
+  await act(() => view.dispatch({ selection: { anchor: yaml.indexOf('95') } }));
+  await use('Riadok', 'Duplikovať');
+  expect(view.state.doc.toString()).toBe(yaml.replace('  bpm: 95\n', '  bpm: 95\n  bpm: 95\n'));
+  await use('Riadok', 'Zakomentovať');
+  expect(view.state.doc.toString()).toBe(yaml.replace('  bpm: 95\n', '  bpm: 95\n#   bpm: 95\n'));
+  await act(() => view.dispatch({ selection: { anchor: 1 } }));
+  await use('Rytmus', 'Duplikovať');
+  expect(view.state.doc.toString().startsWith('One:\n  bpm: 90\n  tracks: {djembe: "b.tt..s."}\n\nOne - kópia:\n  bpm: 90\n')).toBe(true);
+  await use('Rytmus', 'Zakomentovať');
+  expect(view.state.doc.toString()).toContain('\n# One - kópia:\n#   bpm: 90\n#   tracks:');
+  await act(() => view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: '?', code: 'Slash', keyCode: 191, ctrlKey: true, shiftKey: true, bubbles: true })));
+  expect(view.state.doc.toString()).toContain('\nOne - kópia:\n  bpm: 90\n');
+  await act(() => view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', code: 'KeyD', keyCode: 68, ctrlKey: true, bubbles: true })));
+  expect(view.state.doc.toString()).toContain('\nOne - kópia:\nOne - kópia:\n');
 });
 it('scales the fold arrows with pinch zoom, within half to double size', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));

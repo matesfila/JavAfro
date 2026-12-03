@@ -156,7 +156,10 @@ nastavenia iba vybranému rytmu (počas hrania prehrávanému rytmu).
 - Šípky **↑/↓** vpravo v lište editora presunú rytmus pod kurzorom nad predchádzajúci
   alebo pod nasledujúci rytmus (s komentármi pod ním). Kurzor zostane v presunutom rytme,
   zbalené rytmy zostanú zbalené a presun sa vráti jedným krokom späť.
-- Vpravo v lište editora je ponuka **Editor**: **Rozbaliť všetko** a **Zbaliť všetko**.
+- Vpravo v lište editora je ponuka **Editor**: **Rozbaliť všetko** a **Zbaliť všetko**,
+  pod oddeľovačom podponuky **Riadok** a **Rytmus**, každá s položkami **Duplikovať**
+  a **Zakomentovať** (skratky Ctrl/⌘+D, Ctrl/⌘+/, Ctrl/⌘+Shift+D, Ctrl/⌘+Shift+/; popis v hlavnom README).
+  Podponuka sa rozbalí priamo v ponuke pod svojím názvom, aby sa dala ovládať aj prstom.
   Zbaľujú sa iba celé rytmy, rovnako ako pri otvorení súboru. Položka ponuku zavrie;
   zavrie sa aj klávesom Escape alebo kliknutím mimo nej.
   V hlavičke je **Súbor** s dvoma skupinami: **Súbory** (**Nový rytmus**, **Otvoriť…**,

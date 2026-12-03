@@ -280,10 +280,29 @@ public final class RhythmPlayerPanel extends JPanel {
         JMenuItem expandAll = menuItem("Rozbaliť všetko", UiIcons.Shape.EXPAND, null, event -> setAllFolds(false));
         JMenuItem collapseAll = menuItem("Zbaliť všetko", UiIcons.Shape.COLLAPSE, null, event -> setAllFolds(true));
         editMenuPopup.add(expandAll); editMenuPopup.add(collapseAll);
+        editMenuPopup.addSeparator();
+        var editCommands = new java.util.ArrayList<JMenuItem>();
+        JMenu lineMenu = new JMenu("Riadok");
+        lineMenu.setName("lineMenu");
+        editCommands.add(editCommand(lineMenu, "duplicateLine", "Duplikovať", "D",
+                "Skopírovať riadok pod kurzorom (alebo označené riadky) pod neho",
+                () -> RhythmEdit.duplicateLines(editor.getText(), editor.getSelectionStart(), editor.getSelectionEnd(), editor.getCaretPosition())));
+        editCommands.add(editCommand(lineMenu, "commentLine", "Zakomentovať", "SLASH",
+                "Zakomentovať alebo odkomentovať riadok pod kurzorom (alebo označené riadky)",
+                () -> RhythmEdit.toggleLineComment(editor.getText(), editor.getSelectionStart(), editor.getSelectionEnd(), editor.getCaretPosition())));
+        JMenu rhythmMenu = new JMenu("Rytmus");
+        rhythmMenu.setName("rhythmMenu");
+        editCommands.add(editCommand(rhythmMenu, "duplicateRhythm", "Duplikovať", "shift D",
+                "Vložiť pod rytmus pod kurzorom jeho kópiu s názvom „… - kópia“",
+                () -> RhythmEdit.duplicateRhythm(editor.getText(), editor.getCaretPosition())));
+        editCommands.add(editCommand(rhythmMenu, "commentRhythm", "Zakomentovať", "shift SLASH",
+                "Zakomentovať alebo odkomentovať celý rytmus pod kurzorom",
+                () -> RhythmEdit.toggleRhythmComment(editor.getText(), editor.getCaretPosition())));
+        editMenuPopup.add(lineMenu); editMenuPopup.add(rhythmMenu);
         JButton editorMenu = new JButton("Editor", UiIcons.icon(UiIcons.Shape.ARROW_DOWN, 12));
         editorMenu.setHorizontalTextPosition(SwingConstants.LEADING);
         editorMenu.setName("editorMenuButton");
-        editorMenu.setToolTipText("Rozbalenie a zbalenie rytmov");
+        editorMenu.setToolTipText("Rozbalenie, zbalenie a úpravy riadkov a rytmov");
         editorMenu.setFocusable(false);
         editorMenu.setMargin(new Insets(2, 10, 2, 10));
         editorMenu.setFont(editorMenu.getFont().deriveFont(editorMenu.getFont().getSize2D() - 1f));
@@ -291,6 +310,7 @@ public final class RhythmPlayerPanel extends JPanel {
             boolean hasText = !editor.getText().isBlank();
             collapseAll.setEnabled(hasText);
             expandAll.setEnabled(hasText);
+            for (JMenuItem item : editCommands) item.setEnabled(hasText && editor.isEditable());
             editMenuPopup.show(editorMenu, editorMenu.getWidth() - editMenuPopup.getPreferredSize().width, editorMenu.getHeight() + 2);
         });
 
@@ -341,6 +361,36 @@ public final class RhythmPlayerPanel extends JPanel {
         card.add(toolbar, BorderLayout.NORTH);
         card.add(surface, BorderLayout.CENTER);
         return card;
+    }
+
+    /**
+     * Adds an Editor → Riadok/Rytmus item and binds its shortcut (Ctrl + key, also with the numpad /)
+     * in the editor, replacing RSyntaxTextArea's own Ctrl+D (delete line) and Ctrl+/ (toggle comment).
+     */
+    private JMenuItem editCommand(JMenu menu, String name, String text, String key, String tooltip,
+                                  java.util.function.Supplier<RhythmEdit.Edit> command) {
+        JMenuItem item = menuItem(text, null, "control " + key, event -> applyEdit(command.get()));
+        item.setName(name + "Item");
+        item.setToolTipText(tooltip);
+        menu.add(item);
+        String[] keys = key.endsWith("SLASH") ? new String[]{key, key.replace("SLASH", "DIVIDE")} : new String[]{key};
+        for (String binding : keys) editor.getInputMap().put(KeyStroke.getKeyStroke("control " + binding), name);
+        editor.getActionMap().put(name, new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent event) { applyEdit(command.get()); }
+        });
+        return item;
+    }
+
+    /** Applies a line or rhythm command (RhythmEdit) as one undoable edit. */
+    private void applyEdit(RhythmEdit.Edit edit) {
+        if (edit != null && editor.isEditable()) {
+            editor.beginAtomicEdit();
+            try {
+                editor.replaceRange(edit.insert(), edit.from(), edit.to());
+                editor.setCaretPosition(edit.caret());
+            } finally { editor.endAtomicEdit(); }
+        }
+        editor.requestFocusInWindow();
     }
 
     private JButton moveButton(UiIcons.Shape icon, String name, String tooltip, int direction) {

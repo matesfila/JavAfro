@@ -45,3 +45,16 @@ export function MenuDropdown({ label, title, className = '', children }: {
     }}>{children}</div>
   </div>;
 }
+
+/**
+ * A group inside a MenuDropdown that opens below its title (an inline submenu, usable on touch screens),
+ * so the fixed, scrollable menu panel never has to show a flyout next to itself.
+ */
+export function MenuSubmenu({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" role="menuitem" className="menu-item submenu-button" aria-haspopup="menu" aria-expanded={open} data-keep-open
+      onMouseDown={event => event.preventDefault()} onClick={() => setOpen(!open)}><span>{label}</span></button>
+    <div role="menu" aria-label={label} className="submenu" hidden={!open}>{children}</div>
+  </>;
+}

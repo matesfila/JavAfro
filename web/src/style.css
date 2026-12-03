@@ -44,6 +44,13 @@
 .menu-item svg{width:16px;height:16px;position:absolute;left:10px}
 .menu-item[aria-checked]::before{content:'';position:absolute;left:10px;top:50%;width:14px;height:14px;margin-top:-7px;border:1.5px solid #b49a7e;border-radius:4px}
 .menu-item[aria-checked=true]::before{content:'✓';display:grid;place-items:center;background:var(--accent);border-color:var(--accent);color:#fffaf4;font-size:11px;line-height:1}
+.menu-separator{height:1px;margin:4px 6px;background:var(--border)}
+.submenu-button::after{content:'▸';margin-left:auto;padding-left:16px;font-size:11px;color:var(--muted);transition:transform .15s}
+.submenu-button[aria-expanded=true]::after{transform:rotate(90deg)}
+.submenu{display:grid;gap:2px;padding-left:14px}
+.submenu[hidden]{display:none}
+.menu-shortcut{margin-left:auto;padding-left:24px;font-size:12px;font-weight:500;color:var(--muted)}
+@media (pointer: coarse){.menu-shortcut{display:none}}
 .header-controls{display:flex;align-items:center;gap:10px;min-width:0}
 /* The message slot always fills the free header space, so a message never moves anything. */
 .brand,.header-controls{flex-shrink:0}

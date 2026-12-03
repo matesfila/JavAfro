@@ -1,12 +1,14 @@
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { EditorView } from 'codemirror';
-import { Compartment, EditorState } from '@codemirror/state';
+import { Compartment, EditorState, Prec } from '@codemirror/state';
+import { keymap } from '@codemirror/view';
 import { editorSetup } from './editor-setup';
 import { yaml } from '@codemirror/lang-yaml';
 import { config } from './config';
 import { rhythmFoldEffects } from './rhythm-folding';
 import { foldedRanges, unfoldAll } from '@codemirror/language';
 import { moveRhythm, type MoveDirection } from './rhythm-move';
+import { duplicateLines, duplicateRhythm, toggleLineComment, toggleRhythmComment, type TextEdit } from './rhythm-edit';
 import { overwriteExtension, overwriteState, setOverwrite } from './overwrite';
 import { rhythmDiagnostics } from './rhythm-diagnostics';
 import { NotePad } from './NotePad';
@@ -52,7 +54,38 @@ export interface YamlEditorHandle {
   foldAll: () => void;
   /** Expand every collapsed range. */
   unfoldAll: () => void;
+  /** Editor → Riadok / Rytmus commands (rhythm-edit.ts), also on Ctrl+D, Ctrl+/, Ctrl+Shift+D and Ctrl+Shift+/. */
+  edit: (command: EditCommand) => void;
 }
+
+export type EditCommand = 'duplicateLine' | 'commentLine' | 'duplicateRhythm' | 'commentRhythm';
+
+const editCommands: Record<EditCommand, (source: string, from: number, to: number, caret: number) => TextEdit | null> = {
+  duplicateLine: duplicateLines,
+  commentLine: toggleLineComment,
+  duplicateRhythm: (source, _from, _to, caret) => duplicateRhythm(source, caret),
+  commentRhythm: (source, _from, _to, caret) => toggleRhythmComment(source, caret),
+};
+
+/** Runs a line or rhythm command as one undoable change; true when the text changed. */
+export function runEditCommand(editor: EditorView, command: EditCommand) {
+  const { state } = editor;
+  if (state.readOnly) return false;
+  const { from, to, head } = state.selection.main;
+  const edit = editCommands[command](state.doc.toString(), from, to, head);
+  if (!edit) return false;
+  editor.dispatch({ changes: { from: edit.from, to: edit.to, insert: edit.insert }, selection: { anchor: edit.caret },
+    scrollIntoView: true, userEvent: 'input.' + command });
+  return true;
+}
+
+// Highest precedence: Mod-d would otherwise select the next occurrence and Mod-/ use CodeMirror's own comment toggle.
+const editKeymap = Prec.highest(keymap.of([
+  { key: 'Mod-d', run: editor => { runEditCommand(editor, 'duplicateLine'); return true; } },
+  { key: 'Mod-/', run: editor => { runEditCommand(editor, 'commentLine'); return true; } },
+  { key: 'Mod-Shift-d', run: editor => { runEditCommand(editor, 'duplicateRhythm'); return true; } },
+  { key: 'Mod-Shift-/', run: editor => { runEditCommand(editor, 'commentRhythm'); return true; } },
+]));
 
 /** Fold arrows follow the text size, but stay within half to double their normal size so the gutter stays usable. */
 export const foldArrowZoom = (fontSize: number, baseFontSize: number) => Math.min(2, Math.max(0.5, fontSize / baseFontSize));
@@ -182,6 +215,12 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
     unfoldAll() {
       if (view.current) unfoldAll(view.current);
     },
+    edit(command) {
+      const editor = view.current;
+      if (!editor) return;
+      runEditCommand(editor, command);
+      editor.focus();
+    },
     moveRhythm(direction) {
       const editor = view.current;
       if (!editor || editor.state.readOnly) return;
@@ -239,7 +278,7 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
     const barSnap = patternBarSnap(() => performance.now() <= barSnapUntil);
     const editor = new EditorView({
       parent: host.current!, doc: value, selection: { anchor: Math.min(caretOffset, value.length) },
-      extensions: [barSnap, overwriteExtension, overwriteState.init(() => overwrite), editorSetup, yaml(), rhythmDiagnostics, theme, zoomRemeasure.of(remeasureThemes[0]),
+      extensions: [editKeymap, barSnap, overwriteExtension, overwriteState.init(() => overwrite), editorSetup, yaml(), rhythmDiagnostics, theme, zoomRemeasure.of(remeasureThemes[0]),
         editing.current.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
         inputAttributes.current.of(EditorView.contentAttributes.of({ inputmode: inputMode === 'keyboard' ? 'text' : 'none' })),
         EditorView.contentAttributes.of({ 'aria-label': 'YAML editor rytmu', spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),

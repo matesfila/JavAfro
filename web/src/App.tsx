@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react';
-import { YamlEditor, type EditorInputMode, type YamlEditorHandle } from './Editor';
+import { YamlEditor, type EditCommand, type EditorInputMode, type YamlEditorHandle } from './Editor';
 import { AboutDialog } from './AboutDialog';
 import { ErrorDialog } from './ErrorDialog';
 import { SettingsPanel } from './SettingsPanel';
-import { MenuDropdown } from './MenuDropdown';
+import { MenuDropdown, MenuSubmenu } from './MenuDropdown';
 import { TempoControl } from './TempoControl';
 import { useViewport } from './useViewport';
 import { appInfo } from './app-info';
@@ -513,9 +513,22 @@ export function App() {
             </div>
             </> : <p>Otvor rytmus pre nastavenie mixera.</p>;
   const keepFocus = (event: ReactMouseEvent) => event.preventDefault();
-  const editorMenu = <MenuDropdown label="Editor" title="Rozbalenie a zbalenie rytmov" className="editor-menu">
+  const shortcutModifier = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl+';
+  const editItem = (command: EditCommand, label: string, title: string, key: string) =>
+    <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.edit(command)} disabled={isLoading || !source.trim()} title={title}>
+      <span>{label}</span><span className="menu-shortcut">{shortcutModifier + key}</span></button>;
+  const editorMenu = <MenuDropdown label="Editor" title="Rozbalenie, zbalenie a úpravy riadkov a rytmov" className="editor-menu">
     <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.unfoldAll()} disabled={isLoading || !source.trim()} title="Rozbaliť všetky rytmy v editore"><ExpandIcon /><span>Rozbaliť všetko</span></button>
     <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.foldAll()} disabled={isLoading || !source.trim()} title="Zbaliť všetky rytmy v editore"><CollapseIcon /><span>Zbaliť všetko</span></button>
+    <div role="separator" className="menu-separator" />
+    <MenuSubmenu label="Riadok">
+      {editItem('duplicateLine', 'Duplikovať', 'Skopírovať riadok pod kurzorom (alebo označené riadky) pod neho', 'D')}
+      {editItem('commentLine', 'Zakomentovať', 'Zakomentovať alebo odkomentovať riadok pod kurzorom (alebo označené riadky)', '/')}
+    </MenuSubmenu>
+    <MenuSubmenu label="Rytmus">
+      {editItem('duplicateRhythm', 'Duplikovať', 'Vložiť pod rytmus pod kurzorom jeho kópiu s názvom „… - kópia“', 'Shift+D')}
+      {editItem('commentRhythm', 'Zakomentovať', 'Zakomentovať alebo odkomentovať celý rytmus pod kurzorom', 'Shift+/')}
+    </MenuSubmenu>
   </MenuDropdown>;
 
   return <div className={'app' + (viewport.keyboard ? ' keyboard-open' : '') + (inputMode === 'notes' ? ' notes-mode' : inputMode === 'surface' ? ' surface-mode' : '')} style={{ height: viewport.compact ? viewport.height : undefined, '--viewport-height': `${viewport.height}px` } as CSSProperties} onDragOver={event => {
