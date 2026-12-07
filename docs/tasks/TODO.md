@@ -4,15 +4,9 @@
 
 ### Otvorené úlohy
 
-- [x] Klik na pattern:
-  - nastaví kurzor na začiatok taktu
-  - otvorí hudobnú klávesnicu
-  - atomaticky zapne prepisovací mód
-- [x] sys keyb vyvolat iba buttonom v internej keyb ??
-  - tlačidlo Sys. keyb. nad Prepisovaním; režim Klávesnica ostáva aj v ponuke Editor
-- [x] chybová správa hore v hlavičke vedľa JavAfro, bez zmeny rozloženia (web aj desktop)
-- [] sys keyb moznost zavret krizikom vpravo hore
-- [] Dvojklik/dvojťuk na pattern má selektnúť daný pattern + dedikovaný editor pre pattern ???
+- [] bug: ťuk prsta do editoru vpravo od rytmu ho rozbalí, ale nemal by (rozbaluje sa ťukom na šipku vľavo)
+- [] feat: sys keyb moznost zavret krizikom vpravo hore
+- [] feat: Dvojklik/dvojťuk na pattern má selektnúť daný pattern + dedikovaný editor pre pattern ???
 
 - [] Spoločný repozitár pre dokumenty: ak sa striedajú devices, aby mali vždy aktuálny zdroj
 - [] lockovanie parametrov (tempo, dialect... co sa da nastavit per pattern aj globalne)
@@ -21,27 +15,27 @@
 - [] bug: zase tempo dial, nerefreshuje sa info, refreshne sa az po kliknuti do editora
 - [x] zrusit auto zobrazovanie klavesnice pri toceni tempom, aktivovat iba dvojklikom
 - [] auto zap/vyp overwrite mod podla polohy kurzora
-- [] pridat novy rytmus do aktualneho dokumentu
-- [] dialog novy rytmus s uvodnymi parametrami
-- [] pridat moznost zapnut africky ambient do pozadia
-- [] Zoznam stôp dať ako list, nie mapu. Umožniť tak dať ten istý nástroj viackrát.
-- [] Alternatívne názvy pre nástroje, povoliť aj menej presné názvy, využiť nejaký word distance algoritmus ?
+- [] feat: pridat novy rytmus do aktualneho dokumentu
+- [] feat: dialog novy rytmus s uvodnymi parametrami
+- [] feat: pridat moznost zapnut africky ambient do pozadia
+- [] feat: Zoznam stôp dať ako list, nie mapu. Umožniť tak dať ten istý nástroj viackrát.
+- [] feat: Alternatívne názvy pre nástroje, povoliť aj menej presné názvy, využiť nejaký word distance algoritmus ?
   - cieľom je možnosť mať kenken, kensereni, kensedeni, kenken bell, kenken_withBell, kenken with bell, 
-- [] Pomenované noty - bude jednoduchšie ich zadávať, pre djembe napr bum, ton, slap, closed sl, closed tn
-- [] Dununba dialekty, dialekt má byť medzi druhý a tretím pulzom, ale má byť aj medzi prvým a druhým ?? Na djembe asi ano, ale na dunoch ??
-- [] Podpora MIDI
-- [] Djembe so sese ???
-- [] Prihlasovanie/licencie ???
-- [] Tlačidlo otvoriť súbor by nemalo byť disabled počas prehrávania, otvoriť súbor a hrať súčasne je štandardná činnosť
-- [] Všetky parametre by mali byť nastaviteľné per pattern (humanize, dialect, ...)
+- [] feat: Pomenované noty - bude jednoduchšie ich zadávať, pre djembe napr bum, ton, slap, closed sl, closed tn
+- [] sugg: Dununba dialekty, dialekt má byť medzi druhým a tretím pulzom, ale má byť aj medzi prvým a druhým ?? Na djembe asi ano, ale na dunoch ??
+- [] feat: Podpora MIDI
+- [] feat: Djembe so sese ???
+- [] feat: Prihlasovanie/licencie ???
+- [] fix: Tlačidlo otvoriť súbor by nemalo byť disabled počas prehrávania, otvoriť súbor a hrať súčasne je štandardná činnosť
+- [] feat: Všetky parametre by mali byť nastaviteľné per pattern (humanize, dialect, ...)
   - pattern sa zo String zrejme zmení na triedu Pattern
-- [] Desktop verzia: vstupný súbor nebude zakompilovaný, ale normálny externý súbor
-- [] Generátor stringov - preskúmať, či existuje nejaká knižnica na generovanie stringov
+- [] fix: Desktop verzia: vstupný súbor nebude zakompilovaný, ale normálny externý súbor
+- [] sugg: Generátor stringov - preskúmať, či existuje nejaká knižnica na generovanie stringov
   - cieľom by bolo mať možnosť v jednom riadku zapísať rôzne varianty patternu
-- [] Zaviesť rodinu rytmov (meniť sa im bude zrejme dialekt)
+- [] sugg: Zaviesť rodinu rytmov (meniť sa im bude zrejme dialekt)
   - názvy rodín by možno mohli byť jednoducho: Djole, Soko, Soli, Kon
   - možno by sa názov rodiny mohol dať nastaviť do parametra dialect, ktorý by tak podporoval aj ručný dialect aj odvodený
-- [] Java CI workflow - GitHub Actions spúšťa iba webové testy, Java testy (`mvn test`) sa automaticky nespúšťajú
+- [] sugg: Java CI workflow - GitHub Actions spúšťa iba webové testy, Java testy (`mvn test`) sa automaticky nespúšťajú
   - pridať `.github/workflows/java.yml` (JDK 25 temurin, `mvn -B test`)
   - najprv lokálne overiť, či Swing UI testy prejdú bez obrazovky (`-Djava.awt.headless=true`), inak použiť `xvfb-run`
 
