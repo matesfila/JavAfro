@@ -15,7 +15,7 @@ All documentation, UI strings and task notes are in **Slovak**. Write new user-f
 - `docs/TECHNICKA_DOKUMENTACIA.md`: architecture, class responsibilities, playback flow, and a table of "where to change X". Keep it in sync when the architecture changes.
 - `README.md`: the user-facing YAML format, the note tables for each instrument, config keys, and packaging.
 - `web/README.md`: web build, versioning, PWA/offline behavior, and phone install.
-- `docs/tasks/TODO.md`: the task backlog. New task files follow `docs/tasks/_sablona.md`.
+- `docs/tasks/TODO.md`: quick notes. Tasks are tracked as GitHub issues; the `/todo-to-issues` skill exports open `feat`/`sugg`/`bug` entries from TODO.md to issues. New task files follow `docs/tasks/_sablona.md`.
 
 ## Commands
 
