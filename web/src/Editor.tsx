@@ -26,6 +26,8 @@ const theme = EditorView.theme({
   // 18px line box, which is taller than a zoomed-out line and pushes the arrow down.
   '.cm-foldGutter .cm-gutterElement': { display: 'flex', alignItems: 'center', padding: '0 4px', cursor: 'pointer' },
   // Pinch zoom sets --editor-zoom, so the fold arrows grow and shrink with the text.
+  // The "…" of a folded rhythm cannot be clicked (editor-setup.ts): only the arrow expands it.
+  '.cm-foldPlaceholder': { cursor: 'default' },
   '.cm-foldGutter span': { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'calc(32px * var(--editor-zoom, 1))', fontSize: 'calc(24px * var(--editor-zoom, 1))', lineHeight: '1', color: '#705840' },
   // Selection is drawn behind the text: the active line must stay translucent.
   '.cm-activeLine': { backgroundColor: '#d8bd8b22' },
@@ -148,6 +150,17 @@ export function patternBarSnap(active: () => boolean) {
     const barStart = patternBarStart(transaction.newDoc.toString(), transaction.newSelection.main.head);
     return barStart === null ? transaction : [transaction, { selection: { anchor: barStart }, sequential: true }];
   });
+}
+
+/**
+ * Start of the tapped bar, or null when the tap is not on a visible track pattern. A tap to the
+ * right of a folded rhythm name lands at the fold's end, which can be just after the last hidden
+ * pattern: moving the caret there would expand the rhythm (issue #25).
+ */
+export function tappedBarStart(state: EditorState, offset: number): number | null {
+  let hidden = false;
+  foldedRanges(state).between(offset, offset, (from, to) => { if (from < offset && offset <= to) hidden = true; });
+  return hidden ? null : patternBarStart(state.doc.toString(), offset);
 }
 
 /**
@@ -297,7 +310,7 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
       const tapped = patternTap.current;
       if (!tapped || editor.state.readOnly) return;
       const offset = editor.posAtCoords({ x, y });
-      const barStart = offset === null ? null : patternBarStart(editor.state.doc.toString(), offset);
+      const barStart = offset === null ? null : tappedBarStart(editor.state, offset);
       if (barStart === null) return;
       barSnapUntil = performance.now() + 600;
       editor.dispatch({ selection: { anchor: barStart }, userEvent: 'select.bar' });

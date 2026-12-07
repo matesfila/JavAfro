@@ -864,6 +864,19 @@ it('collapses and expands every rhythm from the Editor menu and closes it', asyn
   expect(folds()).toBe(0);
 });
 
+it('keeps a rhythm folded when its "…" is clicked: only the arrow expands it', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
+  await act(() => root.render(createElement(App)));
+  const view = editor();
+  await editorMenu('Zbaliť všetko');
+  const count = foldedRanges(view.state).size;
+  expect(count).toBeGreaterThan(0);
+  const placeholder = view.dom.querySelector<HTMLElement>('.cm-foldPlaceholder')!;
+  expect(placeholder.textContent).toBe('…');
+  await act(() => placeholder.click());
+  expect(foldedRanges(view.state).size).toBe(count);
+});
+
 it('shows a playback error from the Live view in the error dialog, not under the button', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   vi.spyOn(AudioEngine.prototype, 'start').mockRejectedValue(new Error('Zvuk sa nepodarilo spustiť.'));

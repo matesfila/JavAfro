@@ -4,7 +4,7 @@ import {
   crosshairCursor, highlightActiveLine, keymap,
 } from '@codemirror/view';
 import {
-  foldGutter, indentOnInput, syntaxHighlighting, defaultHighlightStyle,
+  codeFolding, foldGutter, indentOnInput, syntaxHighlighting, defaultHighlightStyle,
   bracketMatching, foldKeymap, HighlightStyle,
 } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
@@ -23,9 +23,20 @@ const editorHighlightStyle = HighlightStyle.define([
   { tag: tags.string, color: stringColor, fontWeight: stringBold ? 'bold' : 'normal', letterSpacing: `${stringLetterSpacing}em` },
 ]);
 
+// The "…" of a folded rhythm, without CodeMirror's click-to-unfold: only the fold arrow expands a rhythm.
+const foldPlaceholder = codeFolding({
+  placeholderDOM(view) {
+    const element = document.createElement('span');
+    element.textContent = '…';
+    element.className = 'cm-foldPlaceholder';
+    element.setAttribute('aria-label', view.state.phrase('folded code'));
+    return element;
+  },
+});
+
 // Preserve basicSetup's editing features while omitting line numbers.
 export const editorSetup = [
-  highlightSpecialChars(), history(), foldGutter(), drawSelection(), dropCursor(),
+  highlightSpecialChars(), history(), foldGutter(), foldPlaceholder, drawSelection(), dropCursor(),
   EditorState.allowMultipleSelections.of(true), indentOnInput(),
   syntaxHighlighting(editorHighlightStyle, { fallback: true }), bracketMatching(),
   closeBrackets(), autocompletion(), rectangularSelection(), crosshairCursor(),
