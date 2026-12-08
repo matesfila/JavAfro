@@ -542,6 +542,9 @@ public final class RhythmPlayerPanel extends JPanel {
             scheme.getStyle(type).foreground = stringColor;
             scheme.getStyle(type).font = stringFont;
         }
+        // Refreshes RSTA's cached font metrics: without it, a zoomed editor measures strings (caret, line end,
+        // repaint areas) without the letter spacing they are painted with (issue #38).
+        editor.setSyntaxScheme(scheme);
         editor.repaint();
     }
 

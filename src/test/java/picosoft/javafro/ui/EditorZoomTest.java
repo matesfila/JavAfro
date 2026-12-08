@@ -2,6 +2,7 @@ package picosoft.javafro.ui;
 
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.Token;
+import org.junit.Assume;
 import org.junit.Test;
 import javax.swing.*;
 import java.awt.*;
@@ -29,6 +30,35 @@ public class EditorZoomTest {
             assertEquals(0.1f, string.getAttributes().get(TextAttribute.TRACKING));
             wheel(scroll, InputEvent.CTRL_DOWN_MASK, 1);
             assertEquals(17, editor.getFont().getSize());
+        });
+    }
+
+    /** Issue #38: after zooming, the caret and the line end must match the letter-spaced strings as painted. */
+    @Test public void zoomMeasuresStringsWithTheirLetterSpacing() throws Exception {
+        Assume.assumeFalse("Font metrics are refreshed only on a displayable editor", GraphicsEnvironment.isHeadless());
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new RhythmPlayerPanel("Test:\n  tracks:\n    djembe: \"b.tt..s.b.tt..s.\"\n");
+            var frame = new JFrame();
+            try {
+                frame.add(panel);
+                frame.pack(); // displayable, so RSTA refreshes its font metrics in setFont()
+                var editor = editor(panel);
+                wheel(scrollPane(editor), InputEvent.CTRL_DOWN_MASK, -2);
+                assertEquals(18, editor.getFont().getSize());
+
+                String line = "    djembe: \"b.tt..s.b.tt..s.\"";
+                int stringStart = editor.getText().indexOf('"');
+                int lineEnd = editor.getText().indexOf(line) + line.length();
+                Font string = editor.getSyntaxScheme().getStyle(Token.LITERAL_STRING_DOUBLE_QUOTE).font;
+                FontMetrics metrics = editor.getFontMetricsForTokenType(Token.LITERAL_STRING_DOUBLE_QUOTE);
+                double painted = string.getStringBounds("\"b.tt..s.b.tt..s.\"", metrics.getFontRenderContext()).getWidth();
+                double measured = editor.modelToView2D(lineEnd).getX() - editor.modelToView2D(stringStart).getX();
+                assertEquals(painted, measured, 0.5);
+            } catch (javax.swing.text.BadLocationException exception) {
+                throw new AssertionError(exception);
+            } finally {
+                frame.dispose();
+            }
         });
     }
 
