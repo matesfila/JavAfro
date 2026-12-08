@@ -579,6 +579,30 @@ it('Stop stops at once without waiting for the pattern end', async () => {
   expect(stopButton.disabled).toBe(true);
 });
 
+/** Fires a native drag event with dropped files over the editor card (jsdom has no DataTransfer). */
+function dragFiles(type: 'dragover' | 'drop', files: File[]) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files, dropEffect: 'none' } });
+  return act(async () => { document.querySelector('.editor-card')!.dispatchEvent(event); });
+}
+
+it('stops playback and opens a YAML file dropped onto the editor while playing', async () => {
+  await renderPlaying();
+  const stop = vi.mocked(AudioEngine.prototype.stop);
+  const dropped = 'Dropped:\n  tracks: {djembe: "b.tt..s."}\n';
+  const file = Object.assign(new File([dropped], 'dropped.yaml'), { text: async () => dropped }); // jsdom File has no text()
+  await dragFiles('dragover', [file]);
+  expect(document.querySelector('.drop-overlay')?.textContent).toBe('Pusti sem YAML súbor');
+  await dragFiles('drop', [file]);
+  await act(() => vi.advanceTimersByTimeAsync(200));
+  expect(stop).toHaveBeenCalledOnce();
+  expect(mainButton().getAttribute('aria-pressed')).toBe('false');
+  expect(document.querySelector('.drop-overlay')).toBeNull();
+  expect(errorDialog()?.open ? errorDialog().textContent : "").toBe("");
+  expect(editor().state.doc.toString()).toBe(dropped);
+  expect(document.querySelector('.file-name')?.textContent).toBe('dropped.yaml');
+});
+
 it('selects rhythms by swiping Play while stopped, then Play starts the selected one', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => three }));
   const start = vi.spyOn(AudioEngine.prototype, 'start').mockResolvedValue(true);

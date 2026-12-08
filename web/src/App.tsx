@@ -319,10 +319,12 @@ export function App() {
     }
   }, [rhythm, parsedDocument.source, source, busy]);
 
-  async function openFile(file: File) {
-    if (busy) { showError('Pred otvorením iného rytmu stlač Stop.'); return; }
+  /** `stopPlayback`: a dropped file stops the playing rhythm instead of being refused. */
+  async function openFile(file: File, stopPlayback = false) {
+    if (busy && !stopPlayback) { showError('Pred otvorením iného rytmu stlač Stop.'); return; }
     if (!/\.ya?ml$/i.test(file.name)) { showError('Vyber súbor .yaml alebo .yml.'); return; }
     if (file.size > 3 * 1024 * 1024) { showError('YAML je príliš veľký (limit 3 MB).'); return; }
+    if (busy) stop();
     const request = ++loadRequest.current;
     setLoading(true);
     try {
@@ -463,7 +465,7 @@ export function App() {
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault(); setDragging(false);
     if (event.dataTransfer.files.length !== 1) { showError('Presuň práve jeden YAML súbor.'); return; }
-    void openFile(event.dataTransfer.files[0]);
+    void openFile(event.dataTransfer.files[0], true);
   }
 
   /** Menu buttons close their dialog; the help group stays outside because About opens its own dialog. */
@@ -532,7 +534,7 @@ export function App() {
   </MenuDropdown>;
 
   return <div className={'app' + (viewport.keyboard ? ' keyboard-open' : '') + (inputMode === 'notes' ? ' notes-mode' : inputMode === 'surface' ? ' surface-mode' : '')} style={{ height: viewport.compact ? viewport.height : undefined, '--viewport-height': `${viewport.height}px` } as CSSProperties} onDragOver={event => {
-    if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = busy ? 'none' : 'copy'; setDragging(true); }
+    if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDragging(true); }
   }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false); }} onDrop={drop}>
     <header className="site-header">
       <div className="brand"><img src={asset('icons/djembe.svg')} alt="" /><span>JavAfro</span></div>
@@ -579,7 +581,7 @@ export function App() {
           }} />
             {!source && !isLoading && <div className="editor-placeholder">Otvor YAML súbor.</div>}
           </div>
-          {dragging && <div className="drop-overlay"><FolderIcon /><strong>{busy ? 'Najprv stlač Stop' : 'Pusti sem YAML súbor'}</strong></div>}
+          {dragging && <div className="drop-overlay"><FolderIcon /><strong>Pusti sem YAML súbor</strong></div>}
         </section>
 
         <aside className="playback-card card" aria-label="Prehrávanie">

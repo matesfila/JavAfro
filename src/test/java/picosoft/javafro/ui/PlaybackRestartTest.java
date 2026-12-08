@@ -1,6 +1,8 @@
 package picosoft.javafro.ui;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import picosoft.javafro.base.Rhythm;
 import picosoft.javafro.config.AppConfig;
 import picosoft.javafro.sequencer.PlaybackSettings;
@@ -8,6 +10,11 @@ import picosoft.javafro.sequencer.PlaybackSettings;
 import javax.swing.*;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.Transferable;
+import java.io.File;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -161,6 +168,47 @@ public class PlaybackRestartTest {
             assertEquals("Second", second.rhythm.name());
             assertEquals(140, second.controls.snapshot().bpm());
         } finally { close(panel, sessions); }
+    }
+
+    @Rule public TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test
+    public void droppedYamlWhilePlayingStopsPlaybackAndOpensTheFile() throws Exception {
+        File file = temporary.newFile("dropped.yaml");
+        String source = "Dropped:\n  bpm: 100\n  tracks: {djembe: 'b.tt..s.'}\n";
+        Files.writeString(file.toPath(), source);
+        var sessions = new CopyOnWriteArrayList<Session>();
+        RhythmPlayerPanel panel = panel(sessions);
+        var errors = new CopyOnWriteArrayList<String>();
+        try {
+            click(panel, "playButton");
+            Session first = sessions.getFirst();
+            assertTrue(first.started.await(2, TimeUnit.SECONDS));
+            SwingUtilities.invokeAndWait(() -> {
+                panel.setErrorReporter(errors::add);
+                assertTrue(panel.getTransferHandler().importData(new TransferHandler.TransferSupport(panel, fileList(file))));
+            });
+            assertTrue(first.stopped);
+            first.release.countDown();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            var text = new AtomicReference<String>();
+            do {
+                SwingUtilities.invokeAndWait(() -> text.set(((JTextArea) named(panel, "yamlEditor")).getText()));
+                if (source.equals(text.get())) break;
+                Thread.sleep(10);
+            } while (System.nanoTime() < deadline);
+            assertEquals(source, text.get());
+            assertEquals(List.of(), new ArrayList<>(errors));
+            assertEquals(1, sessions.size());
+        } finally { close(panel, sessions); }
+    }
+
+    private static Transferable fileList(File... files) {
+        return new Transferable() {
+            public DataFlavor[] getTransferDataFlavors() { return new DataFlavor[]{DataFlavor.javaFileListFlavor}; }
+            public boolean isDataFlavorSupported(DataFlavor flavor) { return flavor.equals(DataFlavor.javaFileListFlavor); }
+            public Object getTransferData(DataFlavor flavor) { return List.of(files); }
+        };
     }
 
     @Test

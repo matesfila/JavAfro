@@ -126,7 +126,8 @@ patria predchádzajúcemu rytmu. Uloženie zachová celý súbor a zapíše ovl�
 nastavenia iba vybranému rytmu (počas hrania prehrávanému rytmu).
 
 - Predvolený súbor obsahuje viac rytmov; prehrávaný rytmus určuje kurzor v editore.
-- Vlastný YAML otvoríš tlačidlom alebo presunutím jedného súboru do okna.
+- Vlastný YAML otvoríš tlačidlom alebo presunutím jedného súboru do okna. Ak práve hrá rytmus,
+  presunutie súboru prehrávanie zastaví.
   Súbor sa číta lokálne v prehliadači; nikam sa neodosiela.
 - Editor zvýrazňuje YAML a priebežne kontroluje jeho platnosť. Chyby a stav „Upravené · stlač Play“
   sa ukážu hore v hlavičke vedľa názvu JavAfro. Miesto pre správu je vyhradené vždy, takže

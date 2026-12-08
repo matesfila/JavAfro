@@ -1,11 +1,13 @@
 package picosoft.javafro.ui;
 
+import org.junit.Assume;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.datatransfer.*;
+import java.awt.dnd.*;
 import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -64,6 +66,76 @@ public class YamlFileTransferHandlerTest {
         });
     }
 
+    /** A drag that offers {@code flavor}; without a native peer the event cannot read real data flavors. */
+    private static DropTargetDragEvent drag(java.awt.dnd.DropTarget target, DataFlavor flavor) {
+        return new DropTargetDragEvent(target.getDropTargetContext(), new Point(5, 5),
+                DnDConstants.ACTION_COPY, DnDConstants.ACTION_COPY_OR_MOVE) {
+            @Override public DataFlavor[] getCurrentDataFlavors() { return new DataFlavor[]{flavor}; }
+            @Override public List<DataFlavor> getCurrentDataFlavorsAsList() { return List.of(flavor); }
+            @Override public boolean isDataFlavorSupported(DataFlavor value) { return flavor.equals(value); }
+        };
+    }
+
+    private static DropTargetDropEvent textDrop(java.awt.dnd.DropTarget target) {
+        return new DropTargetDropEvent(target.getDropTargetContext(), new Point(5, 5),
+                DnDConstants.ACTION_COPY, DnDConstants.ACTION_COPY_OR_MOVE) {
+            @Override public DataFlavor[] getCurrentDataFlavors() { return new DataFlavor[]{DataFlavor.stringFlavor}; }
+            @Override public List<DataFlavor> getCurrentDataFlavorsAsList() { return List.of(DataFlavor.stringFlavor); }
+            @Override public boolean isDataFlavorSupported(DataFlavor value) { return DataFlavor.stringFlavor.equals(value); }
+            @Override public Transferable getTransferable() { return new StringSelection(""); }
+        };
+    }
+
+    @Test
+    public void draggedFileShowsTheDropOverlayOverTheEditorCardUntilItLeavesOrDrops() throws Exception {
+        Assume.assumeFalse("Drop targets need a display", GraphicsEnvironment.isHeadless());
+        var panelRef = new java.util.concurrent.atomic.AtomicReference<RhythmPlayerPanel>();
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new RhythmPlayerPanel("Test:\n  tracks: {djembe: 'b.tt..s.'}\n");
+            panelRef.set(panel);
+            var overlay = named(panel, "dropOverlay");
+            assertNotNull(overlay);
+            assertTrue(SwingUtilities.isDescendingFrom(overlay, named(panel, "editorCard")));
+            assertFalse(overlay.isVisible());
+            var text = editor(panel);
+            text.setSize(400, 300); // The drag sets a drop caret; an unsized editor maps the point to offset -1.
+            var editorTarget = text.getDropTarget();
+            editorTarget.dragEnter(drag(editorTarget, DataFlavor.stringFlavor));
+            assertFalse("Dragging text inside the editor is not a file drop", overlay.isVisible());
+            editorTarget.dragExit(new DropTargetEvent(editorTarget.getDropTargetContext()));
+            editorTarget.dragEnter(drag(editorTarget, DataFlavor.javaFileListFlavor));
+            assertTrue(overlay.isVisible());
+            assertNotNull(overlay.getDropTarget()); // The overlay covers the editor, so drops land on it.
+            assertEquals("Pusti sem YAML súbor", ((JLabel) named((Container) overlay, "dropOverlayText")).getText());
+            // The shown overlay now covers the editor, so the editor reports that the drag left and the
+            // overlay gets the drag: hiding at once would uncover the editor again and flicker.
+            editorTarget.dragExit(new DropTargetEvent(editorTarget.getDropTargetContext()));
+            assertTrue("Leaving the covered editor must not hide the overlay", overlay.isVisible());
+            var overlayTarget = overlay.getDropTarget();
+            overlayTarget.dragEnter(drag(overlayTarget, DataFlavor.javaFileListFlavor));
+            overlayTarget.dragOver(drag(overlayTarget, DataFlavor.javaFileListFlavor));
+            assertTrue(overlay.isVisible());
+        });
+        Thread.sleep(DropOverlay.HIDE_DELAY_MS * 3L);
+        SwingUtilities.invokeAndWait(() -> {
+            var overlay = named(panelRef.get(), "dropOverlay");
+            assertTrue("A drag that left one component and continued on another keeps the overlay", overlay.isVisible());
+            var overlayTarget = overlay.getDropTarget();
+            overlayTarget.dragExit(new DropTargetEvent(overlayTarget.getDropTargetContext()));
+        });
+        Thread.sleep(DropOverlay.HIDE_DELAY_MS * 3L);
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = panelRef.get();
+            var overlay = named(panel, "dropOverlay");
+            assertFalse("The drag left the window", overlay.isVisible());
+            var panelTarget = panel.getDropTarget();
+            panelTarget.dragEnter(drag(panelTarget, DataFlavor.javaFileListFlavor));
+            assertTrue(overlay.isVisible());
+            panelTarget.drop(textDrop(panelTarget));
+            assertFalse(overlay.isVisible());
+        });
+    }
+
     private Component named(Container parent, String name) {
         for (Component child : parent.getComponents()) {
             if (name.equals(child.getName())) return child;
@@ -100,20 +172,17 @@ public class YamlFileTransferHandlerTest {
     }
 
     @Test
-    public void rejectsMultipleFilesDirectoriesWrongExtensionsAndBusyPlayback() throws Exception {
+    public void rejectsMultipleFilesDirectoriesAndWrongExtensions() throws Exception {
         var yaml = temporary.newFile("one.yaml");
         var other = temporary.newFile("two.yaml");
         var image = temporary.newFile("image.png");
         var opened = new ArrayList<java.nio.file.Path>();
         var errors = new ArrayList<Exception>();
-        var handler = new YamlFileTransferHandler(null, () -> true, opened::add, errors::add);
+        var handler = new YamlFileTransferHandler(null, opened::add, errors::add);
         var target = new JPanel();
         for (Transferable value : List.of(files(yaml, other), files(temporary.getRoot()), files(image))) {
             assertFalse(handler.importData(new TransferHandler.TransferSupport(target, value)));
         }
-        var busy = new YamlFileTransferHandler(null, () -> false, opened::add, errors::add);
-        assertFalse(busy.canImport(new TransferHandler.TransferSupport(target, files(yaml))));
-        assertFalse(busy.importData(new TransferHandler.TransferSupport(target, files(yaml))));
         assertTrue(opened.isEmpty());
         assertTrue(errors.isEmpty());
     }
@@ -122,8 +191,8 @@ public class YamlFileTransferHandlerTest {
     public void openingFailureIsReportedAsFailedDrop() throws Exception {
         var yaml = temporary.newFile("broken.yaml");
         var errors = new ArrayList<Exception>();
-        var handler = new YamlFileTransferHandler(null, () -> true,
-                path -> { throw new IllegalArgumentException("Invalid YAML"); }, errors::add);
+        var handler = new YamlFileTransferHandler(null,
+                path ->{ throw new IllegalArgumentException("Invalid YAML"); }, errors::add);
         var target = new JPanel();
         assertFalse(handler.importData(new TransferHandler.TransferSupport(target, files(yaml))));
         assertEquals(1, errors.size());

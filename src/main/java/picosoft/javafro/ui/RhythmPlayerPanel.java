@@ -41,6 +41,7 @@ public final class RhythmPlayerPanel extends JPanel {
     private final JButton stop = new JButton("Stop");
     private final JButton open = new JButton("Otvoriť");
     private final RTextScrollPane editorScroll = new RTextScrollPane(editor);
+    private final DropOverlay dropOverlay = new DropOverlay();
     private final NotePad notePad;
     private final JLabel fileName = new JLabel("rytmus.yaml");
     private final JLabel rhythmName = new JLabel("Rytmus");
@@ -64,6 +65,8 @@ public final class RhythmPlayerPanel extends JPanel {
     private PlaybackSession sequencer;
     private SwingWorker<Void, Void> worker;
     private PlaybackRequest pendingPlayback;
+    /** Runs once the stopped playback worker has ended, instead of any queued playback; see {@link #openDroppedFile}. */
+    private Runnable afterPlayback;
     private Rhythm selectedDefinition;
     private String savedSource;
     private Path currentFile;
@@ -146,6 +149,10 @@ public final class RhythmPlayerPanel extends JPanel {
         editor.setTransferHandler(fileDropHandler(editor.getTransferHandler()));
         editorScroll.setTransferHandler(fileDropHandler(editorScroll.getTransferHandler()));
         editorScroll.getViewport().setTransferHandler(fileDropHandler(editorScroll.getViewport().getTransferHandler()));
+        dropOverlay.setTransferHandler(fileDropHandler(null));
+        for (JComponent target : new JComponent[]{this, editor, editorScroll, editorScroll.getViewport(), dropOverlay}) {
+            dropOverlay.track(target);
+        }
         loadYaml(yaml);
         savedSource = yaml;
         updateFileName();
@@ -343,10 +350,22 @@ public final class RhythmPlayerPanel extends JPanel {
         surface.add(editorScroll, BorderLayout.CENTER);
         surface.add(notePad, BorderLayout.SOUTH);
 
+        JPanel content = new JPanel(new BorderLayout());
+        content.setOpaque(false);
+        content.add(toolbar, BorderLayout.NORTH);
+        content.add(surface, BorderLayout.CENTER);
+        // The drop overlay lies on top of the whole card; overlapping children need unoptimized drawing.
+        JPanel layers = new JPanel() {
+            @Override public boolean isOptimizedDrawingEnabled() { return false; }
+        };
+        layers.setLayout(new OverlayLayout(layers));
+        layers.setOpaque(false);
+        layers.add(dropOverlay);
+        layers.add(content);
+
         JPanel card = SandTheme.card(new JPanel(new BorderLayout()), 1);
         card.setName("editorCard");
-        card.add(toolbar, BorderLayout.NORTH);
-        card.add(surface, BorderLayout.CENTER);
+        card.add(layers, BorderLayout.CENTER);
         return card;
     }
 
@@ -662,10 +681,19 @@ public final class RhythmPlayerPanel extends JPanel {
     }
 
     private TransferHandler fileDropHandler(TransferHandler fallback) {
-        return new YamlFileTransferHandler(fallback, () -> worker == null, path -> {
-            try { openFile(path); }
+        return new YamlFileTransferHandler(fallback, path -> {
+            try { openDroppedFile(path); }
             catch (IOException exception) { throw new UncheckedIOException(exception); }
         }, this::showError);
+    }
+
+    /** A dropped file stops the playing rhythm and opens once the playback worker has ended. */
+    private void openDroppedFile(Path path) throws IOException {
+        if (worker == null) { openFile(path); return; }
+        String source = Files.readString(path, StandardCharsets.UTF_8);
+        Path file = path.toAbsolutePath().normalize();
+        afterPlayback = () -> replaceDocument(source, file);
+        stopPlayback();
     }
 
     private void openFile(Path path) throws IOException {
@@ -858,7 +886,9 @@ public final class RhythmPlayerPanel extends JPanel {
                 settings = null;
                 PlaybackRequest next = pendingPlayback;
                 pendingPlayback = null;
-                if (next != null && failure == null && session.isStopped()) {
+                Runnable after = afterPlayback;
+                afterPlayback = null;
+                if (after == null && next != null && failure == null && session.isStopped()) {
                     beginPlayback(next);
                     return;
                 }
@@ -866,6 +896,7 @@ public final class RhythmPlayerPanel extends JPanel {
                 stop.setEnabled(false);
                 open.setEnabled(true);
                 if (failure != null) showError("Prehrávanie sa nepodarilo: " + errorText(failure));
+                if (after != null) after.run();
             }
         };
         worker.execute();
