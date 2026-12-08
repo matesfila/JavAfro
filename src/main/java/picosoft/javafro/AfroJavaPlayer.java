@@ -55,7 +55,7 @@ public class AfroJavaPlayer {
                 String yaml = readYaml(args);
                 RhythmPlayerPanel player = new RhythmPlayerPanel(yaml, config);
                 player.enableDraftRecovery(Path.of(System.getProperty("user.home"), ".javafro"),
-                        args.length == 1 ? Path.of(args[0]) : null);
+                        args.length == 1 ? Path.of(args[0]) : null, config.initialRhythmFile());
                 JFrame frame = new JFrame("JavAfro");
                 frame.setIconImages(loadIcons());
                 frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);

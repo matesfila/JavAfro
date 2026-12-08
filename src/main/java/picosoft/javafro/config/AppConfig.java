@@ -33,6 +33,11 @@ public record AppConfig(int humanize, int humanizeMaxOffsetMs, double humanizeDy
         }
     }
 
+    /** The rhythm the desktop app opens when it starts with no file argument and no draft. */
+    public Path initialRhythmFile() {
+        return rhythmsDirectory.resolve(initialRhythm);
+    }
+
     public static AppConfig defaults() {
         return new AppConfig(21, AudioConstants.DEFAULT_HUMANIZE_MAX_OFFSET_MS, 0.07, 0.005,
                 116, 20, 300, Path.of("rhythms"), "basicRhythms.yaml", 16, 1200, 900, 40, 100, 25, EditorStyle.defaults());

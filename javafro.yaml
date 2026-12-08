@@ -18,7 +18,7 @@ playback:
 
 library:
   directory: rhythms # relatívne voči tomuto konfiguračnému súboru
-  initialRhythm: basicRhythms.yaml # prvý rytmus vo webovej verzii
+  initialRhythm: basicRhythms.yaml # prvý rytmus, ak nie je uložený koncept (web aj Java)
 
 editor:
   fontSize: 18

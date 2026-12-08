@@ -389,7 +389,8 @@ z manifestu.
 
 Desktop zapína ukladanie konceptu iba cez launcher (`enableDraftRecovery()`), takže
 samostatné panely a testy nepoužívajú používateľské úložisko. Bez argumentu sa obnoví
-koncept; explicitný súbor uloží predchádzajúci koncept do jednej zálohy. Debounce 400 ms
+koncept; ak neexistuje, otvorí sa externý `AppConfig.initialRhythmFile()` (chýbajúci súbor
+nechá prázdny editor bez chyby); explicitný súbor uloží predchádzajúci koncept do jednej zálohy. Debounce 400 ms
 a `flushDraft()` pri deaktivácii/zatvorení uložia aj neplatný či prázdny text. `saveTo()`
 zapíše súbor cez dočasný súbor; pôvodný editor a uložená základná verzia sa aktualizujú
 až po úspechu. Zápis súboru a záznamu konceptu sú oddelené; úspešné ukladanie konceptu je tiché

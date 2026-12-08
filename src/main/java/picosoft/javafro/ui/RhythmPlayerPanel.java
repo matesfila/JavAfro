@@ -696,12 +696,19 @@ public final class RhythmPlayerPanel extends JPanel {
 
     /** Enabled only by the actual application launcher; embedded panels and tests stay isolated. */
     public void enableDraftRecovery(Path directory, Path initialFile) {
+        enableDraftRecovery(directory, initialFile, null);
+    }
+
+    /** Like {@link #enableDraftRecovery(Path, Path)}; with no file and no draft it opens {@code defaultFile}, if it exists. */
+    public void enableDraftRecovery(Path directory, Path initialFile, Path defaultFile) {
         currentFile = initialFile == null ? null : initialFile.toAbsolutePath().normalize();
         try {
             draftStore = new DesktopDraftStore(directory);
             if (draftStore.current() != null) {
                 if (initialFile == null) applyDraft(draftStore.current());
                 else draftStore.save(snapshotDraft(), true); // The explicit file wins; keep the old draft as a backup.
+            } else if (initialFile == null && defaultFile != null) {
+                openDefaultFile(defaultFile);
             }
             previousDocument = draftStore.previous();
             restorePrevious.setEnabled(previousDocument != null);
@@ -711,6 +718,16 @@ public final class RhythmPlayerPanel extends JPanel {
             draftError(exception);
         }
         updateFileName();
+    }
+
+    /** A missing or unreadable default rhythm is not an error: the editor just stays empty. */
+    private void openDefaultFile(Path file) {
+        Path path = file.toAbsolutePath().normalize();
+        if (!Files.isRegularFile(path)) return;
+        String source;
+        try { source = Files.readString(path, StandardCharsets.UTF_8); }
+        catch (IOException exception) { return; }
+        applyDraft(new Draft(source, path.toString(), 0, source, null));
     }
 
     private void scheduleDraft() {

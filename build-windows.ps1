@@ -83,6 +83,8 @@ try {
         throw 'Packaged Java runtime verification failed.'
     }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'javafro.yaml') -Destination $appDirectory
+    # The rhythm library stays an external folder (library.directory), so users can edit and add rhythms.
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'rhythms') -Destination $appDirectory -Recurse
     Write-Host "Application created: $appDirectory\JavAfro.exe"
     Write-Host 'Distribute the entire JavAfro folder, including app and runtime.'
 } finally {

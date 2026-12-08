@@ -125,6 +125,34 @@ public class DesktopEditingTest {
         assertEquals("newer window: [", new DesktopDraftStore(directory).current().source());
     }
 
+    @Test public void startWithoutFileOrDraftOpensTheDefaultRhythmFromTheLibrary() throws Exception {
+        var directory = temporary.newFolder("default").toPath();
+        var library = temporary.newFile("basic.yaml").toPath();
+        Files.writeString(library, YAML);
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new RhythmPlayerPanel(""); panel.enableDraftRecovery(directory, null, library);
+            assertEquals(YAML, ((RSyntaxTextArea) find(panel, "yamlEditor")).getText());
+            assertEquals(library.toAbsolutePath().toString(), panel.snapshotDraft().file());
+            assertFalse(panel.snapshotDraft().dirty());
+            assertEquals(120, ((JSlider) find(panel, "tempoSlider")).getValue());
+        });
+    }
+
+    @Test public void draftWinsOverTheDefaultRhythmAndAMissingDefaultLeavesTheEditorEmpty() throws Exception {
+        var directory = temporary.newFolder("draft-first").toPath();
+        var library = temporary.newFile("basic.yaml").toPath();
+        Files.writeString(library, YAML);
+        new DesktopDraftStore(directory).save(new DesktopDraftStore.Draft("draft: [", "", 0, "", null), false);
+        var empty = temporary.newFolder("no-default").toPath();
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new RhythmPlayerPanel(""); panel.enableDraftRecovery(directory, null, library);
+            assertEquals("draft: [", ((RSyntaxTextArea) find(panel, "yamlEditor")).getText());
+            var fresh = new RhythmPlayerPanel(""); fresh.enableDraftRecovery(empty, null, empty.resolve("missing.yaml"));
+            assertEquals("", ((RSyntaxTextArea) find(fresh, "yamlEditor")).getText());
+            assertFalse(((HeaderStatus) find(fresh, "headerStatus")).isInvalid());
+        });
+    }
+
     private static Component find(Container parent, String name) {
         for (Component child : parent.getComponents()) {
             if (name.equals(child.getName())) return child;

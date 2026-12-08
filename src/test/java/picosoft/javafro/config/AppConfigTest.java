@@ -48,6 +48,7 @@ public class AppConfigTest {
         assertEquals(20, config.minimumTempo());
         assertEquals(300, config.maximumTempo());
         assertEquals(Path.of("target", "config-test", "moje-rytmy").toAbsolutePath(), config.rhythmsDirectory());
+        assertEquals(Path.of("target", "config-test", "moje-rytmy", "basicRhythms.yaml").toAbsolutePath(), config.initialRhythmFile());
         assertEquals(16, parse("").editorFontSize());
         assertEquals(new AppConfig.EditorStyle("Consolas", 2, 0x6B3A1E, true, 0.1), parse("").editorStyle());
     }

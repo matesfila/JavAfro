@@ -22,7 +22,7 @@ Predvolené nastavenia sú v [javafro.yaml](javafro.yaml):
 | `playback.tempo.initial` | Globálne predvolené BPM; použije sa aj pre rytmus bez `bpm`. |
 | `playback.tempo.minimum`, `maximum` | Predvolený rozsah ovládača tempa; rozšíri sa pre rytmus s BPM mimo rozsahu. |
 | `library.directory` | Priečinok rytmov pre Java výber súborov a zostavenie webovej knižnice. |
-| `library.initialRhythm` | Relatívna cesta prvého rytmu webovej verzie, napr. `imported/Djole.yaml`. |
+| `library.initialRhythm` | Relatívna cesta prvého rytmu, napr. `imported/Djole.yaml`. Web ho otvorí bez konceptu; Java pri štarte bez argumentu a bez konceptu. |
 | `editor.fontSize` | Veľkosť písma YAML editora v Java aj webovej verzii. |
 | `editor.fontFamily` | Písmo editora, predvolene `Consolas`. Ak nie je nainštalované, použije sa systémové neproporcionálne písmo (na iPhone a Macu napr. SF Mono). Názov smie obsahovať písmená, číslice, medzery, `-` a `_`. |
 | `editor.lineHeight` | Výška riadka ako násobok veľkosti písma, 1–3, predvolene 2. |
@@ -120,8 +120,9 @@ mvn package
 ```
 
 Voliteľný argument je cesta k jednému YAML súboru na disku (UTF-8).
-Bez argumentu sa obnoví posledný koncept; ak neexistuje, otvorí sa prázdny editor.
-Predvolený rytmus z resources sa nenačítava. Explicitný súbor má prednosť pred
+Bez argumentu sa obnoví posledný koncept; ak neexistuje, otvorí sa externý súbor
+`library.initialRhythm` z priečinka `library.directory`, a ak ani ten nie je, prázdny editor.
+Rytmy nie sú zabalené v JAR. Explicitný súbor má prednosť pred
 konceptom; predchádzajúci koncept zostane dostupný ako jedna obnoviteľná záloha.
 Relatívna cesta sa vyhodnocuje voči pracovnému priečinku. V hlavičke okna je tlačidlo **Otvoriť**
 a ponuka **Súbor**. Medzi logom a týmito tlačidlami je pevné miesto pre správy editora:
@@ -493,7 +494,7 @@ s kľúčmi `Djole` a `Soko`.
 Načítanie napríklad:
 
 ```java
-try (var input = AfroJavaPlayer.class.getResourceAsStream("/rhythms/imported/Djole.yaml")) {
+try (var input = Files.newInputStream(Path.of("rhythms/imported/Djole.yaml"))) {
     Rhythm rhythm = RhythmLoader.load(input).get("Djole");
     new BeepSequencer().playPattern(rhythm, 32, 40);
 }
@@ -609,8 +610,11 @@ zabalený JAR priamo s pribalenou Javou. Runtime obsahuje `runtime/bin/java.exe`
 na diagnostiku prípadných problémov.
 Spúšťač otvorí aplikáciu bez konzolového okna.
 
+Vedľa `JavAfro.exe` skopíruje `javafro.yaml` a priečinok `rhythms` ako bežné externé súbory;
+rytmy možno upravovať a pridávať bez nového buildu.
+
 Na iný Windows počítač s rovnakou architektúrou skopíruj **celý priečinok
-`target/windows/JavAfro`**, vrátane podpriečinkov `app` a `runtime`.
+`target/windows/JavAfro`**, vrátane podpriečinkov `app`, `runtime` a `rhythms`.
 Používateľ potom spustí `JavAfro.exe`; nemusí mať nainštalovanú Javu ani IntelliJ IDEA.
 Samotný EXE súbor nestačí. Toto je prenosná aplikácia, nie inštalátor.
 
