@@ -123,8 +123,8 @@ Voliteľný argument je cesta k jednému YAML súboru na disku (UTF-8).
 Bez argumentu sa otvorí externý súbor `library.initialRhythm` z priečinka
 `library.directory`, a ak neexistuje, prázdny editor. Rytmy nie sú zabalené v JAR.
 Desktop pracuje iba so skutočnými súbormi používateľa; koncept ani zálohu neukladá.
-Relatívna cesta sa vyhodnocuje voči pracovnému priečinku. V hlavičke okna je tlačidlo **Otvoriť**
-a ponuka **Súbor**. Medzi logom a týmito tlačidlami je pevné miesto pre správy editora:
+Relatívna cesta sa vyhodnocuje voči pracovnému priečinku. V hlavičke okna je ponuka **Súbor**
+(súbor otvoríš cez **Otvoriť YAML…** alebo Ctrl+O). Medzi logom a ponukou je pevné miesto pre správy editora:
 chyby YAML a „Upravené · stlač Play“. Správa nikdy neposunie ani nezmení
 veľkosť ostatných častí okna. Dlhý text sa oreže na dva riadky; kliknutím sa celá správa
 zobrazí pod hlavičkou a zavrie sa kliknutím mimo, klávesom Escape alebo novou správou.

@@ -39,7 +39,6 @@ public final class RhythmPlayerPanel extends JPanel {
     private final SpacedSyntaxTextArea editor = new SpacedSyntaxTextArea(30, 50);
     private final JButton play = new JButton("Play");
     private final JButton stop = new JButton("Stop");
-    private final JButton open = new JButton("Otvoriť");
     private final RTextScrollPane editorScroll = new RTextScrollPane(editor);
     private final DropOverlay dropOverlay = new DropOverlay();
     private final NotePad notePad;
@@ -125,7 +124,6 @@ public final class RhythmPlayerPanel extends JPanel {
         });
         play.addActionListener(event -> startPlayback());
         stop.addActionListener(event -> stopPlayback());
-        open.addActionListener(event -> openYaml());
         editor.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent event) { update(); }
             public void removeUpdate(DocumentEvent event) { update(); }
@@ -162,7 +160,7 @@ public final class RhythmPlayerPanel extends JPanel {
         shortcut("control N", "newDocument", this::newDocument);
     }
 
-    /** Brand on the left, editor messages in the middle, Open and the Súbor menu on the right (web site-header). */
+    /** Brand on the left, editor messages in the middle, the Súbor menu on the right (web site-header). */
     private JComponent buildHeader() {
         JPanel header = new JPanel(new BorderLayout(12, 0));
         header.setName("header");
@@ -176,9 +174,6 @@ public final class RhythmPlayerPanel extends JPanel {
         header.add(headerStatus, BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
-        open.setIcon(UiIcons.icon(UiIcons.Shape.FOLDER, 18));
-        open.setToolTipText("Otvoriť YAML súbor (Ctrl+O)");
-        actions.add(open);
         JButton fileMenu = new JButton("Súbor");
         fileMenu.setName("fileMenuButton");
         JPopupMenu files = fileMenuPopup;
@@ -456,7 +451,6 @@ public final class RhythmPlayerPanel extends JPanel {
         rhythmName.setFont(SandTheme.heading(rhythmName.getFont(), 23f));
         play.setName("playButton");
         stop.setName("stopButton");
-        open.setName("openButton");
         SandTheme.play(play);
         SandTheme.stop(stop);
         play.setIcon(UiIcons.icon(UiIcons.Shape.PLAY, 20));
@@ -869,7 +863,6 @@ public final class RhythmPlayerPanel extends JPanel {
         sequencer = session;
         play.setEnabled(!editor.getText().isBlank());
         stop.setEnabled(true);
-        open.setEnabled(false);
         worker = new SwingWorker<>() {
             protected Void doInBackground() throws Exception {
                 session.play(rhythm, controls);
@@ -894,7 +887,6 @@ public final class RhythmPlayerPanel extends JPanel {
                 }
                 play.setEnabled(!editor.getText().isBlank());
                 stop.setEnabled(false);
-                open.setEnabled(true);
                 if (failure != null) showError("Prehrávanie sa nepodarilo: " + errorText(failure));
                 if (after != null) after.run();
             }
@@ -913,6 +905,11 @@ public final class RhythmPlayerPanel extends JPanel {
         humanizeProbability.setValue(controls.humanizeApplianceProbability());
         settings = controls;
         mixer.bind(controls);
+    }
+
+    /** Whether the playback worker still runs; it ends after Stop once the audio thread has finished. */
+    boolean playbackRunning() {
+        return worker != null;
     }
 
     /** Stops audio without waiting for the background worker. Also used on window close. */

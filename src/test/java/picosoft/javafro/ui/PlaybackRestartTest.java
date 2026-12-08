@@ -226,7 +226,7 @@ public class PlaybackRestartTest {
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
             var ready = new AtomicReference<Boolean>(false);
             do {
-                SwingUtilities.invokeAndWait(() -> ready.set(((JButton) named(panel, "openButton")).isEnabled()));
+                SwingUtilities.invokeAndWait(() -> ready.set(!panel.playbackRunning()));
                 if (ready.get()) break;
                 Thread.sleep(10);
             } while (System.nanoTime() < deadline);

@@ -190,6 +190,15 @@ public class DesktopLayoutTest {
         });
     }
 
+    @Test public void headerHasOnlyTheFileMenuOnTheRightAndNoSeparateOpenButton() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new RhythmPlayerPanel(YAML);
+            var fileMenu = NotePadTest.find(panel, "fileMenuButton");
+            assertNull(NotePadTest.find(panel, "openButton"));
+            assertEquals(1, fileMenu.getParent().getComponentCount());
+        });
+    }
+
     @Test public void fileMenuIsGroupedWithHeadingsAndRestoreAfterOpen() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var panel = new RhythmPlayerPanel(YAML);
