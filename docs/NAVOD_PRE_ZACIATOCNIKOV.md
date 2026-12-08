@@ -15,7 +15,7 @@ Ak chceš počas hrania prepnúť na iný rytmus, klikni doň a znova stlač **P
 Na začiatku je klávesnica vypnutá. Zapneš ju tlačidlom s ikonou klávesnice vľavo od ponuky **Editor** vpravo nad editorom: zobrazí sa klávesnica nôt **Noty**. Ďalším stlačením tlačidla klávesnicu skryješ. Do zápisu môžeš vždy kliknúť a písať fyzickou klávesnicou.
 
 - S klávesnicou nôt klikni do riadka nástroja. Pod editorom sa zobrazí jeho názov a tlačidlá s údermi, ktoré vie zahrať. Na djembe skús `B` a `b`. Obe znamenajú basový úder, malé `b` znie tichšie. Bodkou `.` vložíš pauzu.
-- Ak chceš na dotykovom zariadení napísať napríklad názov rytmu, klepni na klávesnici nôt na **Sys. keyb.** Otvorí sa systémová klávesnica. Tlačidlom s ikonou klávesnice ju opäť skryješ.
+- Ak chceš na dotykovom zariadení napísať napríklad názov rytmu, klepni na klávesnici nôt na **Sys. keyb.** Otvorí sa systémová klávesnica. Tlačidlom s ikonou klávesnice ju opäť skryješ. Keď ju skryješ na nej samej (Hotovo, Done alebo späť), vráti sa klávesnica nôt.
 - **Prepisovanie** na klávesnici nôt – keď je zapnuté, nové znaky nahrádzajú znaky pod kurzorom. Keď je vypnuté, vkladajú sa medzi existujúce znaky.
 
 Na telefóne roztiahni dva prsty v editore, ak chceš zväčšiť písmo. Priblížením prstov ho zmenšíš. Dlhý riadok si posuň do strany prstom.

@@ -145,7 +145,7 @@ nastavenia iba vybranému rytmu (počas hrania prehrávanému rytmu).
   Na primárne dotykových zariadeniach je vedľa neho, nad tlačidlom **Prepisovanie**, rovnako
   nízke tlačidlo **Sys. keyb.**, ktoré namiesto klávesnice nôt zobrazí systémovú klávesnicu
   na úpravu ostatného YAML (priamo pri ťuknutí zameria editor). Pri ovládaní myšou sa nezobrazuje.
-  Keď systémovú klávesnicu skryješ (Hotovo, Done alebo späť), tlačidlo klávesnice sa samo vypne.
+  Keď systémovú klávesnicu skryješ (Hotovo, Done alebo späť), znova sa zobrazí klávesnica nôt.
   S vypnutou klávesnicou editor využije uvoľnenú výšku nad kompaktným prehrávačom a jeho dotyk
   systémovú klávesnicu nevyvoláva.
   Ťuknutie prstom na pattern nástroja (aj v `base` a `variations`) s vypnutou klávesnicou alebo

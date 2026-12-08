@@ -51,10 +51,10 @@ export function App() {
     if (inputMode !== 'keyboard') { keyboardShown.current = false; return; }
     if (viewport.keyboard) keyboardShown.current = true;
     else if (keyboardShown.current) {
-      // The user hid the system keyboard (Done / back), so leave Klávesnica for Plocha.
+      // The user hid the system keyboard (Done / back), so show the musical keyboard instead.
       keyboardShown.current = false;
-      editor.current?.setInputMode('surface');
-      setInputMode('surface');
+      editor.current?.setInputMode('notes');
+      setInputMode('notes');
     }
   }, [inputMode, viewport.keyboard]);
   const [source, setSource] = useState('');

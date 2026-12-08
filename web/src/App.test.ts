@@ -86,7 +86,7 @@ it.each([false, true])('shows the musical keyboard and hides any keyboard with t
   expect(document.activeElement).not.toBe(editor().contentDOM);
 });
 
-it('turns the keyboard button off when the system keyboard is hidden', async () => {
+it('shows the musical keyboard when the system keyboard is hidden', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(pointer: coarse)', addEventListener() {}, removeEventListener() {},
   }));
@@ -106,9 +106,9 @@ it('turns the keyboard button off when the system keyboard is hidden', async () 
   expect(document.querySelector('.app')?.classList.contains('keyboard-open')).toBe(true);
   expect(systemKeyboard()).toBe(true);
   await resize(window.innerHeight);
-  expect(keyboardOn()).toBe(false);
+  expect(keyboardOn()).toBe(true);
   expect(systemKeyboard()).toBe(false);
-  expect(document.activeElement).not.toBe(editor().contentDOM);
+  expect(document.querySelector('.note-pad')).not.toBeNull();
 });
 
 it('resets a leftover zoom when the system keyboard is hidden', async () => {
