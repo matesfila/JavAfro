@@ -5,6 +5,7 @@ import org.fife.ui.rtextarea.TextMode;
 import org.junit.Test;
 import javax.swing.*;
 import java.awt.*;
+import java.util.List;
 import static org.junit.Assert.*;
 
 public class NotePadTest {
@@ -72,6 +73,65 @@ public class NotePadTest {
             click(pad, "note-e1");
             assertEquals("balafon: \"c1 e1 . \"", editor.getText());
         });
+    }
+
+    /** The web grid (style.css .note-pad): notes on the left, five fixed key columns on the right. */
+    @Test public void layoutMatchesTheWebMusicalKeyboard() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var pad = new NotePad(new RSyntaxTextArea("djembe: \"b.tt\""));
+            pad.setInstrument("djembe");
+            pad.setSize(600, pad.getPreferredSize().height);
+            layoutTree(pad);
+            Rectangle close = bounds(pad, "noteClose"), overwrite = bounds(pad, "noteOverwrite"), backspace = bounds(pad, "noteBackspace");
+            Rectangle space = bounds(pad, "noteSpace"), up = bounds(pad, "noteUp"), enter = bounds(pad, "noteEnter");
+            Rectangle rest = bounds(pad, "noteRest"), bar = bounds(pad, "noteBar");
+            Rectangle left = bounds(pad, "noteLeft"), down = bounds(pad, "noteDown"), right = bounds(pad, "noteRight");
+            // Rows: × | Prepisovanie ⌫ | ␣ ↑ ↵ | . | ← ↓ →
+            assertTrue(close.y < overwrite.y);
+            assertEquals(overwrite.y, backspace.y);
+            assertTrue(backspace.y < space.y);
+            assertEquals(List.of(space.y, space.y), List.of(up.y, enter.y));
+            assertTrue(space.y < left.y);
+            assertEquals(List.of(left.y, left.y, left.y, left.y), List.of(rest.y, bar.y, down.y, right.y));
+            // Columns: . | ␣/← ↑/↓ ⌫/↵/→/×, Prepisovanie over ␣ and ↑, every key equally wide.
+            assertEquals(List.of(right.x, right.x, right.x), List.of(close.x, backspace.x, enter.x));
+            assertEquals(List.of(left.x, down.x), List.of(space.x, up.x));
+            assertEquals(space.x, overwrite.x);
+            assertEquals(up.x + up.width, overwrite.x + overwrite.width);
+            assertTrue(rest.x < bar.x && bar.x < left.x && left.x < down.x && down.x < right.x);
+            for (Rectangle key : List.of(rest, bar, left, down, right, space, up, enter, backspace)) assertEquals(right.width, key.width);
+            assertEquals(600 - pad.getInsets().right, right.x + right.width);
+            // The notes fill the left part above `. |`, with the instrument name above them.
+            Rectangle label = bounds(pad, "noteInstrument"), note = bounds(pad, "note-s");
+            assertTrue(label.y + label.height <= note.y);
+            assertTrue(note.y + note.height <= rest.y);
+            assertTrue(note.x + note.width < space.x);
+            assertTrue(note.x < rest.x);
+        });
+    }
+
+    @Test public void closeKeyHidesTheKeyboardAndReleasesTheToggle() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new RhythmPlayerPanel(YAML);
+            var pad = (NotePad) find(panel, "notePad");
+            var keyboard = (AbstractButton) find(panel, "keyboardButton");
+            keyboard.doClick(0);
+            assertTrue(pad.isVisible());
+            click(pad, "noteClose");
+            assertFalse(pad.isVisible());
+            assertFalse(keyboard.isSelected());
+        });
+    }
+
+    private static Rectangle bounds(Container root, String name) {
+        Component component = find(root, name);
+        assertNotNull(name, component);
+        return SwingUtilities.convertRectangle(component.getParent(), component.getBounds(), root);
+    }
+
+    private static void layoutTree(Container container) {
+        container.doLayout();
+        for (Component child : container.getComponents()) if (child instanceof Container nested) layoutTree(nested);
     }
 
     private static void click(Container root, String name) { ((AbstractButton) find(root, name)).doClick(0); }

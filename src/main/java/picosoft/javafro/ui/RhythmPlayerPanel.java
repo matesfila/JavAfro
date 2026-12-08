@@ -264,6 +264,8 @@ public final class RhythmPlayerPanel extends JPanel {
             revalidate(); repaint();
             editor.requestFocusInWindow();
         });
+        // The × key of the musical keyboard turns the toggle off like a click on it.
+        notePad.onClose(() -> { if (keyboard.isSelected()) keyboard.doClick(0); });
         JMenuItem expandAll = menuItem("Rozbaliť všetko", UiIcons.Shape.EXPAND, null, event -> setAllFolds(false));
         JMenuItem collapseAll = menuItem("Zbaliť všetko", UiIcons.Shape.COLLAPSE, null, event -> setAllFolds(true));
         editMenuPopup.add(expandAll); editMenuPopup.add(collapseAll);

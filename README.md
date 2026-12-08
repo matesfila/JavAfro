@@ -196,7 +196,9 @@ Ctrl používa ⌘. Ak klávesnica nemá `/` bez Shiftu (napr. slovenská), fung
 Tlačidlo s ikonou klávesnice vľavo od ponuky **Editor** zapína a vypína klávesnicu nôt.
 Zapnuté tlačidlo zobrazí pod editorom klávesnicu nôt ako na webe: noty nástroja,
 v ktorého riadku je kurzor (v poradí podľa manifestu sample), a klávesy `.`, `|`,
-medzera, Enter, Backspace, šípky a prepínač **Prepisovanie** (prepína ho aj kláves Insert). Mimo riadku nástroja ukáže „Vyber riadok nástroja“.
+medzera, Enter, Backspace, šípky a prepínač **Prepisovanie** (prepína ho aj kláves Insert), rozložené rovnako ako na webe:
+noty vľavo (dva riadky, ďalšie sa posúvajú), ovládacie klávesy v piatich stĺpcoch vpravo. Mimo riadku nástroja ukáže „Vyber riadok nástroja“.
+Tlačidlo **×** vpravo hore klávesnicu skryje a vypne tlačidlo klávesnice.
 Každé stlačenie je samostatný krok späť (Ctrl+Z), prepisovanie platí aj pre klávesnicu
 nôt a balafónové noty sa vkladajú ako tokeny oddelené medzerou.
 

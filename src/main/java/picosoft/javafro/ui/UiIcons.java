@@ -14,7 +14,7 @@ import java.io.InputStream;
  * They paint in the component's foreground, so they follow enabled, hover and accent colors.
  */
 final class UiIcons {
-    enum Shape { PLAY, STOP, FOLDER, DOWNLOAD, NEW, RESTORE, DOCUMENT, INFO, ARROW_UP, ARROW_DOWN, COLLAPSE, EXPAND, KEYBOARD }
+    enum Shape { PLAY, STOP, FOLDER, DOWNLOAD, NEW, RESTORE, DOCUMENT, INFO, ARROW_UP, ARROW_DOWN, COLLAPSE, EXPAND, KEYBOARD, CLOSE }
 
     private UiIcons() { }
 
@@ -83,6 +83,10 @@ final class UiIcons {
                         for (int keyX : new int[]{5, 8, 11, 14}) g.fillOval(keyX - 1, 7, 2, 2);
                         g.fillOval(4, 10, 2, 2); g.fillOval(14, 10, 2, 2);
                         g.drawLine(8, 12, 12, 12);
+                    }
+                    case CLOSE -> { // a bold cross like the close key of the web musical keyboard
+                        g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                        g.drawLine(4, 4, 16, 16); g.drawLine(16, 4, 4, 16);
                     }
                     case INFO -> {
                         g.drawOval(2, 2, 16, 16);
