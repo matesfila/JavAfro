@@ -14,7 +14,7 @@ import java.util.*;
  */
 public final class RhythmExport {
     private RhythmExport() {}
-    public static String export(String source, DesktopDraftStore.Controls controls, int defaultBpm) {
+    public static String export(String source, EditorDocument.Controls controls, int defaultBpm) {
         if (controls == null) return source;
         try {
             // Another broken rhythm must not stop the selected one's controls from being saved.

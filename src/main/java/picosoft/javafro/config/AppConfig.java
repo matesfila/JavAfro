@@ -33,7 +33,7 @@ public record AppConfig(int humanize, int humanizeMaxOffsetMs, double humanizeDy
         }
     }
 
-    /** The rhythm the desktop app opens when it starts with no file argument and no draft. */
+    /** The rhythm the desktop app opens when it starts with no file argument. */
     public Path initialRhythmFile() {
         return rhythmsDirectory.resolve(initialRhythm);
     }

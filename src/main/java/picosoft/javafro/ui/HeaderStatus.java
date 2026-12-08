@@ -11,13 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Editor messages (YAML errors, „Upravené · stlač Play“, the draft state) in a fixed slot of the header
+ * Editor messages (YAML errors, „Upravené · stlač Play“) in a fixed slot of the header
  * (web HeaderStatus). The preferred size never depends on the text, so a message never changes the layout.
  * Long text is clipped to two lines with an ellipsis; a click opens the whole message below the slot.
  */
 final class HeaderStatus extends JComponent {
     /** Independent message sources, shown in this order. */
-    enum Slot { EDITOR, DRAFT }
+    enum Slot { EDITOR }
 
     static final int MAX_LINES = 2;
     private static final int PAD_X = 10;

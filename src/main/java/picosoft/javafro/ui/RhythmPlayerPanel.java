@@ -8,8 +8,7 @@ import picosoft.javafro.AppInfo;
 import picosoft.javafro.base.Rhythm;
 import picosoft.javafro.config.AppConfig;
 import picosoft.javafro.io.RhythmLoader;
-import picosoft.javafro.io.DesktopDraftStore;
-import picosoft.javafro.io.DesktopDraftStore.Draft;
+import picosoft.javafro.io.EditorDocument;
 import picosoft.javafro.io.RhythmExport;
 import picosoft.javafro.sequencer.BeepSequencer;
 import picosoft.javafro.sequencer.PlaybackSettings;
@@ -58,7 +57,6 @@ public final class RhythmPlayerPanel extends JPanel {
     private final DialectControls dialectControls = new DialectControls(dialect -> {
         if (settings != null) settings.setDialect(dialect);
         updateFileName();
-        scheduleDraft();
     }, false);
     private String dialectYaml;
     private String selectedRhythmId;
@@ -69,10 +67,6 @@ public final class RhythmPlayerPanel extends JPanel {
     private Rhythm selectedDefinition;
     private String savedSource;
     private Path currentFile;
-    private Draft previousDocument;
-    private DesktopDraftStore draftStore;
-    private final Timer draftTimer = new Timer(400, event -> persistDraft());
-    private final JMenuItem restorePrevious = new JMenuItem("Obnoviť posledný súbor");
     private final JPopupMenu fileMenuPopup = new JPopupMenu();
     private final JPopupMenu editMenuPopup = new JPopupMenu();
 
@@ -109,7 +103,6 @@ public final class RhythmPlayerPanel extends JPanel {
         humanize = new JSlider(0, 100, config.humanize());
         humanizeProbability = new JSlider(0, 100, config.humanizeApplianceProbability());
         notePad = new NotePad(editor);
-        draftTimer.setRepeats(false);
         setBorder(BorderFactory.createEmptyBorder(8, 18, 8, 18));
         add(buildHeader(), BorderLayout.NORTH);
         JPanel workspace = new JPanel(new BorderLayout(16, 0));
@@ -122,7 +115,7 @@ public final class RhythmPlayerPanel extends JPanel {
         copyright.setForeground(SandTheme.MUTED);
         add(copyright, BorderLayout.SOUTH);
 
-        tempo.addChangeListener(event -> { if (settings != null) settings.setBpm(tempo.getValue()); scheduleDraft(); updateFileName(); });
+        tempo.addChangeListener(event -> { if (settings != null) settings.setBpm(tempo.getValue()); updateFileName(); });
         humanize.addChangeListener(event -> { if (settings != null) settings.setHumanize(humanize.getValue()); });
         humanizeProbability.addChangeListener(event -> {
             if (settings != null) settings.setHumanizeApplianceProbability(humanizeProbability.getValue());
@@ -138,11 +131,9 @@ public final class RhythmPlayerPanel extends JPanel {
                 play.setEnabled(!editor.getText().isBlank());
                 if (worker != null && !loadingYaml) setEditorStatus("Upravené · stlač Play", false);
                 updateFileName();
-                scheduleDraft();
             }
         });
         editor.addCaretListener(event -> {
-            scheduleDraft();
             if (notePad.isVisible()) updateNotePad();
             if (loadingYaml || worker != null || editor.getText().isBlank()) return;
             try {
@@ -188,9 +179,6 @@ public final class RhythmPlayerPanel extends JPanel {
         JMenuItem openItem = menuItem("Otvoriť YAML…", UiIcons.Shape.FOLDER, "control O", event -> openYaml());
         JMenuItem save = menuItem("Uložiť", UiIcons.Shape.DOWNLOAD, "control S", event -> saveDocument(false));
         JMenuItem saveAs = menuItem("Uložiť ako…", null, "control shift S", event -> saveDocument(true));
-        restorePrevious.setIcon(UiIcons.icon(UiIcons.Shape.RESTORE, 16));
-        restorePrevious.setEnabled(false);
-        restorePrevious.addActionListener(event -> { if (previousDocument != null && worker == null) replaceDocument(previousDocument); });
         JMenuItem guide = menuItem(HelpDocuments.Document.GUIDE.title, UiIcons.Shape.DOCUMENT, null,
                 event -> openHelp(HelpDocuments.Document.GUIDE));
         JMenuItem visualGuide = menuItem(HelpDocuments.Document.VISUAL_GUIDE.title, UiIcons.Shape.DOCUMENT, null,
@@ -198,14 +186,13 @@ public final class RhythmPlayerPanel extends JPanel {
         JMenuItem about = menuItem("O aplikácii", UiIcons.Shape.INFO, null, event -> AboutDialog.show(this));
         about.setName("aboutButton");
         files.add(menuHeading("Súbory"));
-        files.add(newDocument); files.add(openItem); files.add(restorePrevious); files.add(save); files.add(saveAs);
+        files.add(newDocument); files.add(openItem); files.add(save); files.add(saveAs);
         files.addSeparator();
         files.add(menuHeading("Pomoc"));
         files.add(guide); files.add(visualGuide); files.add(about);
         fileMenu.addActionListener(event -> {
             newDocument.setEnabled(worker == null);
             openItem.setEnabled(worker == null);
-            restorePrevious.setEnabled(worker == null && previousDocument != null);
             files.show(fileMenu, fileMenu.getWidth() - files.getPreferredSize().width, fileMenu.getHeight() + 2);
         });
         actions.add(fileMenu);
@@ -568,7 +555,7 @@ public final class RhythmPlayerPanel extends JPanel {
     private void newDocument() {
         if (worker != null) { showError("Najprv stlač Stop."); return; }
         String blank = "\"New rhythm\":\n  bpm: " + config.initialTempo() + "\n  timeSignature: \"4/4\"\n  stepsPerBeat: 4\n  tracks:\n    djembe: \"b.tt..s.\"\n";
-        replaceDocument(new Draft(blank, "", 0, blank, null));
+        replaceDocument(blank, null);
     }
 
     private void openHelp(HelpDocuments.Document document) {
@@ -585,7 +572,7 @@ public final class RhythmPlayerPanel extends JPanel {
     /** "*name" while the text differs from the last opened or saved version (web editor-toolbar). */
     private void updateFileName() {
         String name = currentFile == null ? "rytmus.yaml" : currentFile.getFileName().toString();
-        // Same rule as Draft.dirty(), without building a Draft: document events can fire while the caret is stale.
+        // Same rule as EditorDocument.dirty(), without building one: document events can fire while the caret is stale.
         boolean modified = savedSource != null && (!editor.getText().equals(savedSource) || controlsPending());
         fileName.setText(modified ? "*" + name : name);
         fileName.setFont(fileName.getFont().deriveFont(modified ? Font.BOLD : Font.PLAIN));
@@ -684,7 +671,7 @@ public final class RhythmPlayerPanel extends JPanel {
     private void openFile(Path path) throws IOException {
         if (worker != null) throw new IllegalStateException("Pred otvorením iného rytmu zastav prehrávanie.");
         String source = Files.readString(path, StandardCharsets.UTF_8);
-        replaceDocument(new Draft(source, path.toAbsolutePath().normalize().toString(), 0, source, null));
+        replaceDocument(source, path.toAbsolutePath().normalize());
     }
 
     private void shortcut(String key, String name, Runnable action) {
@@ -694,29 +681,13 @@ public final class RhythmPlayerPanel extends JPanel {
         });
     }
 
-    /** Enabled only by the actual application launcher; embedded panels and tests stay isolated. */
-    public void enableDraftRecovery(Path directory, Path initialFile) {
-        enableDraftRecovery(directory, initialFile, null);
-    }
-
-    /** Like {@link #enableDraftRecovery(Path, Path)}; with no file and no draft it opens {@code defaultFile}, if it exists. */
-    public void enableDraftRecovery(Path directory, Path initialFile, Path defaultFile) {
-        currentFile = initialFile == null ? null : initialFile.toAbsolutePath().normalize();
-        try {
-            draftStore = new DesktopDraftStore(directory);
-            if (draftStore.current() != null) {
-                if (initialFile == null) applyDraft(draftStore.current());
-                else draftStore.save(snapshotDraft(), true); // The explicit file wins; keep the old draft as a backup.
-            } else if (initialFile == null && defaultFile != null) {
-                openDefaultFile(defaultFile);
-            }
-            previousDocument = draftStore.previous();
-            restorePrevious.setEnabled(previousDocument != null);
-            persistDraft();
-        } catch (IOException | RuntimeException exception) {
-            draftStore = null;
-            draftError(exception);
-        }
+    /**
+     * The launcher's start: {@code initialFile} is the file whose text the panel was created with; without one,
+     * the library's {@code defaultFile} opens if it exists, otherwise the editor stays empty.
+     */
+    public void startWithFile(Path initialFile, Path defaultFile) {
+        if (initialFile != null) currentFile = initialFile.toAbsolutePath().normalize();
+        else if (defaultFile != null) openDefaultFile(defaultFile);
         updateFileName();
     }
 
@@ -727,11 +698,7 @@ public final class RhythmPlayerPanel extends JPanel {
         String source;
         try { source = Files.readString(path, StandardCharsets.UTF_8); }
         catch (IOException exception) { return; }
-        applyDraft(new Draft(source, path.toString(), 0, source, null));
-    }
-
-    private void scheduleDraft() {
-        if (!loadingYaml && draftStore != null && savedSource != null) draftTimer.restart();
+        applyDocument(source, path);
     }
 
     /** Tempo or dialect changed from the selected rhythm's YAML values (not yet written into the text). */
@@ -740,61 +707,31 @@ public final class RhythmPlayerPanel extends JPanel {
                 && (tempo.getValue() != selectedDefinition.bpm() || !dialectControls.value().equals(selectedDefinition.dialect()));
     }
 
-    Draft snapshotDraft() {
-        DesktopDraftStore.Controls controls = controlsPending()
-                ? new DesktopDraftStore.Controls(selectedDefinition.name(), tempo.getValue(), dialectControls.value().offsets())
+    EditorDocument snapshotDocument() {
+        EditorDocument.Controls controls = controlsPending()
+                ? new EditorDocument.Controls(selectedDefinition.name(), tempo.getValue(), dialectControls.value().offsets())
                 : null;
-        return new Draft(editor.getText(), currentFile == null ? "" : currentFile.toString(),
+        return new EditorDocument(editor.getText(), currentFile == null ? "" : currentFile.toString(),
                 editor.getCaretPosition(), savedSource == null ? editor.getText() : savedSource, controls);
     }
 
-    private void persistDraft() {
-        if (draftStore == null) return;
-        try {
-            draftStore.save(snapshotDraft(), false);
-            // A successful autosave stays silent; it only clears an earlier draft error.
-            headerStatus.setMessage(HeaderStatus.Slot.DRAFT, "", false);
-        } catch (IOException exception) { draftError(exception); }
-    }
-
-    private void draftError(Exception exception) {
-        // The cause used to be only in a tooltip; the opened full message shows it now.
-        String detail = exception.getMessage() == null ? "" : " · " + exception.getMessage();
-        headerStatus.setMessage(HeaderStatus.Slot.DRAFT,
-                "Koncept sa nepodarilo uložiť alebo obnoviť. Ulož prácu cez Súbor → Uložiť." + detail, true);
-    }
-
-    private void applyDraft(Draft draft) {
-        Path path = draft.file().isEmpty() ? null : Path.of(draft.file());
-        loadYaml(draft.source());
+    /** Shows a freshly opened text; {@code file} is null for a new rhythm that is not saved yet. */
+    private void applyDocument(String source, Path file) {
+        loadYaml(source);
         loadingYaml = true;
         try {
-            currentFile = path; savedSource = draft.savedSource();
-            if (!draft.source().isBlank()) {
-                Rhythm selected;
-                try { selected = RhythmLoader.atCaret(draft.source(), draft.caret(), config.initialTempo()); }
-                catch (IllegalArgumentException exception) { selected = null; }
-                if (draft.controls() != null) {
-                    selected = RhythmLoader.valid(draft.source(), config.initialTempo()).getOrDefault(draft.controls().rhythm(), selected);
-                }
-                if (selected != null) {
-                    syncRhythm(selected);
-                    if (draft.controls() != null && selected.name().equals(draft.controls().rhythm())) {
-                        int bpm = draft.controls().bpm();
-                        tempo.setMinimum(Math.min(tempo.getMinimum(), bpm)); tempo.setMaximum(Math.max(tempo.getMaximum(), bpm)); tempo.setValue(bpm);
-                        if (draft.controls().dialect().size() == selected.stepsPerBeat()) {
-                            dialectControls.setDialect(picosoft.javafro.base.Dialect.of(selected.stepsPerBeat(), draft.controls().dialect()));
-                        }
-                    }
-                }
+            currentFile = file; savedSource = source;
+            if (!source.isBlank()) {
+                try { syncRhythm(RhythmLoader.atCaret(source, 0, config.initialTempo())); }
+                catch (IllegalArgumentException exception) { /* loadYaml already selected the first valid rhythm */ }
             }
-            editor.setCaretPosition(draft.caret());
+            editor.setCaretPosition(0);
         } finally { loadingYaml = false; }
         updateFileName();
     }
 
     private boolean confirmDocumentChange() {
-        return DocumentGuard.approve(snapshotDraft().dirty(), () -> {
+        return DocumentGuard.approve(snapshotDocument().dirty(), () -> {
             Object[] options = {"Áno", "Nie", "Zrušiť"};
             int choice = JOptionPane.showOptionDialog(this, "Máš neuložené zmeny. Chceš ich uložiť?", "Neuložené zmeny",
                     JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
@@ -803,17 +740,9 @@ public final class RhythmPlayerPanel extends JPanel {
         }, () -> saveDocument(false));
     }
 
-    private boolean replaceDocument(Draft next) {
+    private boolean replaceDocument(String source, Path file) {
         if (!confirmDocumentChange()) return false;
-        Draft before = snapshotDraft();
-        if (draftStore != null) {
-            try { draftStore.save(before, false); draftStore.save(next, true); }
-            catch (IOException exception) { draftError(exception); }
-        }
-        previousDocument = before;
-        applyDraft(next);
-        restorePrevious.setEnabled(true);
-        scheduleDraft();
+        applyDocument(source, file);
         return true;
     }
 
@@ -837,7 +766,7 @@ public final class RhythmPlayerPanel extends JPanel {
     }
 
     void saveTo(Path target) throws IOException {
-        Draft current = snapshotDraft();
+        EditorDocument current = snapshotDocument();
         String exported = RhythmExport.export(current.source(), current.controls(), config.initialTempo());
         target = target.toAbsolutePath().normalize();
         Path temporary = Files.createTempFile(target.getParent(), "javafro-save-", ".tmp");
@@ -856,28 +785,13 @@ public final class RhythmPlayerPanel extends JPanel {
             currentFile = target; savedSource = exported; dialectYaml = exported;
             selectedDefinition = selectedRhythmId == null ? null : RhythmLoader.valid(exported, config.initialTempo()).get(selectedRhythmId);
         } finally { loadingYaml = false; }
-        persistDraft();
         updateFileName();
     }
 
     public boolean requestClose() {
         if (!confirmDocumentChange()) return false;
-        // Still dirty after the dialog means "Nie": the declined changes must not come back on the next start.
-        if (snapshotDraft().dirty()) discardDraftChanges(); else flushDraft();
         stopPlayback(); return true;
     }
-
-    /** Replaces the recovery draft with the last opened or saved version; the editor itself is left as it is. */
-    void discardDraftChanges() {
-        draftTimer.stop();
-        if (draftStore == null) return;
-        Draft current = snapshotDraft();
-        String saved = current.savedSource();
-        try { draftStore.save(new Draft(saved, current.file(), Math.min(current.caret(), saved.length()), saved, null), false); }
-        catch (IOException exception) { draftError(exception); }
-    }
-
-    public void flushDraft() { draftTimer.stop(); persistDraft(); }
 
     /** Puts the caret into the editor, e.g. right after the window opens. */
     public void focusEditor() { editor.requestFocusInWindow(); }

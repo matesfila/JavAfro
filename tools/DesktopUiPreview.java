@@ -6,7 +6,7 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.nio.file.*;
 
-/** Renders isolated Swing components without opening windows or reading the user's drafts. */
+/** Renders isolated Swing components without opening windows or reading the user's files. */
 public class DesktopUiPreview {
     public static void main(String[] args) throws Exception {
         Path output = Path.of("target/desktop-preview"); Files.createDirectories(output);

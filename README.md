@@ -22,7 +22,7 @@ Predvolené nastavenia sú v [javafro.yaml](javafro.yaml):
 | `playback.tempo.initial` | Globálne predvolené BPM; použije sa aj pre rytmus bez `bpm`. |
 | `playback.tempo.minimum`, `maximum` | Predvolený rozsah ovládača tempa; rozšíri sa pre rytmus s BPM mimo rozsahu. |
 | `library.directory` | Priečinok rytmov pre Java výber súborov a zostavenie webovej knižnice. |
-| `library.initialRhythm` | Relatívna cesta prvého rytmu, napr. `imported/Djole.yaml`. Web ho otvorí bez konceptu; Java pri štarte bez argumentu a bez konceptu. |
+| `library.initialRhythm` | Relatívna cesta prvého rytmu, napr. `imported/Djole.yaml`. Web ho otvorí bez konceptu; Java pri štarte bez argumentu. |
 | `editor.fontSize` | Veľkosť písma YAML editora v Java aj webovej verzii. |
 | `editor.fontFamily` | Písmo editora, predvolene `Consolas`. Ak nie je nainštalované, použije sa systémové neproporcionálne písmo (na iPhone a Macu napr. SF Mono). Názov smie obsahovať písmená, číslice, medzery, `-` a `_`. |
 | `editor.lineHeight` | Výška riadka ako násobok veľkosti písma, 1–3, predvolene 2. |
@@ -120,13 +120,12 @@ mvn package
 ```
 
 Voliteľný argument je cesta k jednému YAML súboru na disku (UTF-8).
-Bez argumentu sa obnoví posledný koncept; ak neexistuje, otvorí sa externý súbor
-`library.initialRhythm` z priečinka `library.directory`, a ak ani ten nie je, prázdny editor.
-Rytmy nie sú zabalené v JAR. Explicitný súbor má prednosť pred
-konceptom; predchádzajúci koncept zostane dostupný ako jedna obnoviteľná záloha.
+Bez argumentu sa otvorí externý súbor `library.initialRhythm` z priečinka
+`library.directory`, a ak neexistuje, prázdny editor. Rytmy nie sú zabalené v JAR.
+Desktop pracuje iba so skutočnými súbormi používateľa; koncept ani zálohu neukladá.
 Relatívna cesta sa vyhodnocuje voči pracovnému priečinku. V hlavičke okna je tlačidlo **Otvoriť**
 a ponuka **Súbor**. Medzi logom a týmito tlačidlami je pevné miesto pre správy editora:
-chyby YAML, „Upravené · stlač Play“ a stav konceptu. Správa nikdy neposunie ani nezmení
+chyby YAML a „Upravené · stlač Play“. Správa nikdy neposunie ani nezmení
 veľkosť ostatných častí okna. Dlhý text sa oreže na dva riadky; kliknutím sa celá správa
 zobrazí pod hlavičkou a zavrie sa kliknutím mimo, klávesom Escape alebo novou správou.
 
@@ -200,7 +199,7 @@ Každé stlačenie je samostatný krok späť (Ctrl+Z), prepisovanie platí aj p
 nôt a balafónové noty sa vkladajú ako tokeny oddelené medzerou.
 
 Ponuka **Súbor** má dve skupiny. **Súbory**: **Nový rytmus**, **Otvoriť YAML…**,
-**Obnoviť posledný súbor**, **Uložiť** a **Uložiť ako…**. **Pomoc**: PDF **Dokumentácia**
+**Uložiť** a **Uložiť ako…**. **Pomoc**: PDF **Dokumentácia**
 a **Obrázkový návod** (rovnaké ako na webe, otvoria sa v systémovom prehliadači PDF)
 a okno **O aplikácii**.
 Skratky: Ctrl+N, Ctrl+O, Ctrl+S a Ctrl+Shift+S.
@@ -209,14 +208,9 @@ ako je v editore. Pri platnom nezmenenom zápise zahrnie upravené BPM/dialect
 aktuálneho rytmu a zachová komentáre aj ostatné definície. Zmenený súbor na disku
 sa pred prepísaním znovu potvrdzuje. Zápis používa dočasný súbor a následné nahradenie.
 
-Spustená aplikácia priebežne ukladá surový text, kurzor, cestu k súboru a rozpracované
-BPM/dialect do `%USERPROFILE%\.javafro\desktop-draft.yaml`. Záznam obsahuje aj jednu
-predchádzajúcu verziu dokumentu. Ukladanie má krátke oneskorenie 400 ms a vykoná sa
-aj pri strate aktivácie okna a potvrdenom zatvorení. Pred zatvorením neuloženej práce
-sa dá uložiť súbor alebo odchod zrušiť. Nejde o neobmedzenú históriu ani náhradu
-za vlastné YAML súbory. Koncept zostáva lokálny; neposiela sa na server.
-Poškodený záznam ani novší koncept z iného okna sa automaticky neprepíše.
-Chyba úložiska je viditeľná v hlavičke okna; prácu možno naďalej uložiť do súboru.
+Pred zatvorením okna, otvorením iného súboru alebo novým rytmom sa pri neuložených
+zmenách (text, tempo alebo dialect) aplikácia spýta, či ich uložiť: **Áno** uloží súbor,
+**Nie** zmeny zahodí a **Zrušiť** sa vráti k úpravám. Neuložené zmeny sa nikam inam neukladajú.
 
 Nepretržité prehrávanie možno použiť aj bez GUI (blokuje volajúce vlákno):
 

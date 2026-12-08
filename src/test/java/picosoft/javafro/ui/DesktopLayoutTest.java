@@ -109,8 +109,7 @@ public class DesktopLayoutTest {
             var preferred = java.util.List.of(panel.getPreferredSize(), header.getPreferredSize(), status.getPreferredSize());
             assertEquals(0, status.getPreferredSize().width);
 
-            status.setMessage(HeaderStatus.Slot.EDITOR, "Upravené · stlač Play", false);
-            status.setMessage(HeaderStatus.Slot.DRAFT, "rytmus.yaml · " + "veľmi dlhá správa ".repeat(40), true);
+            status.setMessage(HeaderStatus.Slot.EDITOR, "Upravené · stlač Play\nrytmus.yaml · " + "veľmi dlhá správa ".repeat(40), true);
             assertTrue(status.isInvalid());
             assertTrue(status.text().contains("\n"));
             var lines = status.visibleLines();
@@ -123,7 +122,6 @@ public class DesktopLayoutTest {
                     NotePadTest.find(panel, "fileMenuButton").getBounds()));
 
             status.setMessage(HeaderStatus.Slot.EDITOR, "", false);
-            status.setMessage(HeaderStatus.Slot.DRAFT, "", false);
             assertEquals("", status.text());
             assertTrue(status.visibleLines().isEmpty());
             layoutTree(panel);
@@ -201,7 +199,7 @@ public class DesktopLayoutTest {
                 else if (component instanceof JMenuItem item) labels.add(item.getText());
                 else if (component instanceof JSeparator) labels.add("---");
             }
-            assertEquals(java.util.List.of("# SÚBORY", "Nový rytmus", "Otvoriť YAML…", "Obnoviť posledný súbor", "Uložiť", "Uložiť ako…",
+            assertEquals(java.util.List.of("# SÚBORY", "Nový rytmus", "Otvoriť YAML…", "Uložiť", "Uložiť ako…",
                     "---", "# POMOC", HelpDocuments.Document.GUIDE.title, HelpDocuments.Document.VISUAL_GUIDE.title, "O aplikácii"), labels);
         });
     }

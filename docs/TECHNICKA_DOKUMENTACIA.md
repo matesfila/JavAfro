@@ -149,11 +149,11 @@ prehrávanie sa vytvára nový `BeepSequencer`.
 
 | Trieda | Zodpovednosť |
 | --- | --- |
-| [`AfroJavaPlayer`](../src/main/java/picosoft/javafro/AfroJavaPlayer.java) | Vstupný bod. Na Swing EDT nastaví vzhľad, načíta konfiguráciu a voliteľný YAML z argumentu, zapne lokálnu obnovu konceptu a vytvorí okno. Pri zatváraní chráni neuloženú prácu a zastaví prehrávanie. |
+| [`AfroJavaPlayer`](../src/main/java/picosoft/javafro/AfroJavaPlayer.java) | Vstupný bod. Na Swing EDT nastaví vzhľad, načíta konfiguráciu a voliteľný YAML z argumentu (inak predvolený rytmus z knižnice cez `startWithFile()`) a vytvorí okno. Pri zatváraní chráni neuloženú prácu a zastaví prehrávanie. |
 | [`AppInfo`](../src/main/java/picosoft/javafro/AppInfo.java) | Sprístupňuje verziu a autorstvo z resource `app-info.properties`. |
 | [`config.AppConfig`](../src/main/java/picosoft/javafro/config/AppConfig.java) | Record predvolených nastavení; načítanie a striktná validácia `javafro.yaml`, doplnenie chýbajúcich hodnôt a vyriešenie adresára knižnice. |
 | [`io.RhythmLoader`](../src/main/java/picosoft/javafro/io/RhythmLoader.java) | Parsuje YAML cez SnakeYAML `SafeConstructor`, odmieta duplicitné kľúče a neznáme polia definície, vytvára `Rhythm`, `BeepTrack` a konkrétne nástroje. `load()` vracia mapu v poradí dokumentu; `atCaret()` vyberá rytmus podľa kurzora; `entries()` validuje každý rytmus samostatne (chyba so správou a rozsahmi na podčiarknutie) a `valid()` vráti len platné rytmy. |
-| `io.DesktopDraftStore` | Verziovaný lokálny záznam aktuálneho a predchádzajúceho dokumentu, vrátane surového textu, kurzora, cesty, uloženej verzie a živého BPM/dialectu. Lock a porovnanie predchádzajúceho obsahu chránia novšiu verziu z iného okna; zápis používa dočasný súbor a move. |
+| `io.EditorDocument` | Stav editora v jednom okamihu: text, cesta k súboru, kurzor, posledná otvorená/uložená verzia a živé BPM/dialect (`Controls`), ktoré ešte nie sú v texte. `dirty()` hovorí, či sú zmeny neuložené; `Controls` používa aj `RhythmExport`. Nič neukladá na disk. |
 | `io.RhythmExport` | Pri platnom vybranom rytme (aj keď je iný rytmus chybný) upraví jeho BPM/dialect cez SnakeYAML uzly so zachovaním komentárov. Neplatný alebo prázdny dokument vracia bezo zmeny. |
 
 `AppConfig.load()` hľadá konfiguráciu v pracovnom priečinku, vedľa JAR,
@@ -166,7 +166,7 @@ Konfigurácia sa pri pohybe posuvníkov neprepisuje.
 
 | Trieda alebo vnorený typ | Zodpovednosť |
 | --- | --- |
-| `RhythmPlayerPanel` | Hlavný panel a koordinátor desktopu, rozložený ako web: hlavička (logo, `HeaderStatus` so správami editora a stavom konceptu, Otvoriť, menu Súbor so skupinami Súbory a Pomoc), vľavo karta editora (názov súboru s `*` pri neuložených zmenách, prepínač klávesnice nôt `keyboardButton` vľavo od popupu Editor s Rozbaliť/Zbaliť všetko cez `setAllFolds()` a podponukami Riadok/Rytmus (Duplikovať, Zakomentovať cez `RhythmEdit`, skratky Ctrl+D, Ctrl+/, Ctrl+Shift+D, Ctrl+Shift+/ v input mape editora namiesto vlastných skratiek RSyntaxTextArea), šípky presunu rytmu, YAML editor, klávesnica nôt), vpravo karta prehrávania (názov rytmu, Play/Stop, tempo, rozbaľovacie sekcie Mixer, Dialect a Humanize). Rieši aj výber rytmu pod kurzorom, synchronizáciu ovládania a chyby: všetky chyby (prehrávanie, otvorenie, uloženie, pomoc) hlási jediná metóda `showError()` v chybovom dialógu „Chyba“ (testy ju nahradia cez `setErrorReporter()`); pod Play/Stop sa nezobrazujú žiadne správy. |
+| `RhythmPlayerPanel` | Hlavný panel a koordinátor desktopu, rozložený ako web: hlavička (logo, `HeaderStatus` so správami editora, Otvoriť, menu Súbor so skupinami Súbory a Pomoc), vľavo karta editora (názov súboru s `*` pri neuložených zmenách, prepínač klávesnice nôt `keyboardButton` vľavo od popupu Editor s Rozbaliť/Zbaliť všetko cez `setAllFolds()` a podponukami Riadok/Rytmus (Duplikovať, Zakomentovať cez `RhythmEdit`, skratky Ctrl+D, Ctrl+/, Ctrl+Shift+D, Ctrl+Shift+/ v input mape editora namiesto vlastných skratiek RSyntaxTextArea), šípky presunu rytmu, YAML editor, klávesnica nôt), vpravo karta prehrávania (názov rytmu, Play/Stop, tempo, rozbaľovacie sekcie Mixer, Dialect a Humanize). Rieši aj výber rytmu pod kurzorom, synchronizáciu ovládania a chyby: všetky chyby (prehrávanie, otvorenie, uloženie, pomoc) hlási jediná metóda `showError()` v chybovom dialógu „Chyba“ (testy ju nahradia cez `setErrorReporter()`); pod Play/Stop sa nezobrazujú žiadne správy. |
 | `RhythmPlayerPanel.PlaybackSession` | Balíková abstrakcia životného cyklu prehrávania (`play`, `queue`, `cancelQueued`, `stop`, `isStopped`). Produkčne obaluje sekvencer, testy môžu vložiť vlastnú session cez factory. |
 | `RhythmPlayerPanel.PlaybackRequest` | Súkromný record rytmu a nastavení pre konkrétne spustenie. Pri reštartoch sa uchováva iba posledná čakajúca požiadavka. |
 | `MixerPanel` | Zostavuje ovládanie hlasitosti, Mute a Solo podľa trackov (Solo = jediný nestlmený track), uchováva master a prepája hodnoty s aktuálnym `PlaybackSettings` cez `bind()`. `reset()` obnovuje tracky pri načítaní súboru. Je priamo v karte prehrávania, nie v samostatnom okne. |
@@ -180,7 +180,7 @@ Konfigurácia sa pri pohybe posuvníkov neprepisuje.
 | `RhythmEdit` | Príkazy ponuky Editor → Riadok/Rytmus (port web `rhythm-edit.ts`): duplikovanie a prepínanie komentára riadkov a celého rytmu, kópia rytmu s názvom „… - kópia“. Pracuje s textom, nie s YAML, aby našiel aj zakomentovaný rytmus (`# názov:` so zakomentovanými odsadenými riadkami). Vracia jednu náhradu textu; panel ju použije ako jednu úpravu pre krok späť. |
 | `RhythmMove` | Vymení hlavnú YAML definíciu pod kurzorom so susednou (port web `rhythm-move.ts`). Rytmus siaha od riadka svojho kľúča po ďalší kľúč, takže komentáre pod ním sa presúvajú s ním. Panel ho volá šípkami ↑/↓ ako jednu úpravu pre krok späť a znovu zbalí zbalené rytmy. |
 | `EditorFoldIcon` | Vykresľuje vlastnú ikonu rozbalenia/zbalenia v editore. |
-| `HeaderStatus` | Pevné miesto pre správy v hlavičke medzi logom a tlačidlami (port webového `HeaderStatus.tsx`): chyby YAML, „Upravené · stlač Play“ (slot `EDITOR`) a stav alebo chyba konceptu (slot `DRAFT`), každá správa na vlastnom riadku. Preferovaná výška sú vždy dva riadky a šírka 0, takže v `BorderLayout.CENTER` zaberie voľné miesto a správa nikdy nemení rozloženie (`setMessage()` iba prekreslí). Text sa zalomí na najviac dva riadky s „…“, chyby sú červené na svetlom pozadí. Kliknutie otvorí celú správu v `JPopupMenu` pod hlavičkou; zavrie ho kliknutie mimo, Escape (dočasný `KeyEventDispatcher`, fokus ostáva v editore) alebo nová správa. |
+| `HeaderStatus` | Pevné miesto pre správy v hlavičke medzi logom a tlačidlami (port webového `HeaderStatus.tsx`): chyby YAML, „Upravené · stlač Play“ (slot `EDITOR`). Preferovaná výška sú vždy dva riadky a šírka 0, takže v `BorderLayout.CENTER` zaberie voľné miesto a správa nikdy nemení rozloženie (`setMessage()` iba prekreslí). Text sa zalomí na najviac dva riadky s „…“, chyby sú červené na svetlom pozadí. Kliknutie otvorí celú správu v `JPopupMenu` pod hlavičkou; zavrie ho kliknutie mimo, Escape (dočasný `KeyEventDispatcher`, fokus ostáva v editore) alebo nová správa. |
 | `YamlFileTransferHandler` | Prijíma presunutie jedného YAML súboru; kontroluje typ vstupu a dostupnosť otvorenia. Bežné textové operácie deleguje pôvodnému transfer handleru. |
 | `SandTheme` | Nastavuje vzhľad FlatLaf Light s paletou webu (`web/src/style.css`): pozadie, papierové karty, hnedý akcent, zaoblenia. Pomocníci `card()`, `accent()`, `key()` a `heading()` štýlujú karty a tlačidlá; fungujú aj bez nainštalovaného FlatLaf (testy). Z `AppConfig.EditorStyle` (sekcia `editor` v `javafro.yaml`) vytvára písmo editora a písmo reťazcov (tučné, rozostup písmen cez `TextAttribute.TRACKING`). |
 | `SpacedSyntaxTextArea` | RSyntaxTextArea s nastaviteľnou výškou riadka (`editor.lineHeight`). RSTA nemá nastavenie riadkovania, preto trieda pripočíta medzeru k výške riadka a text vycentruje. |
@@ -382,21 +382,18 @@ v hlavičke neukazuje; zobrazí sa až pri prehraní chybného rytmu (web aj des
 v chybovom dialógu). Potiahnutie alebo Play na chybný rytmus počas hrania
 prehrávanie zastaví a ukáže chybu. Pevné miesto hlavičky vedľa loga (desktop
 `HeaderStatus.java`, web `HeaderStatus.tsx`) ukazuje už len „Upravené · stlač Play“
-a chyby konceptu. Webové Uložiť používa YAML dokumentový model: zachová celý súbor
+a na webe aj chyby konceptu. Webové Uložiť používa YAML dokumentový model: zachová celý súbor
 a zapíše BPM a dialect vybraného, počas hrania prehrávaného rytmu. Mixer,
 master a humanizáciu do rytmu neukladá. Java výstup je mono, web podporuje aj pan
 z manifestu.
 
-Desktop zapína ukladanie konceptu iba cez launcher (`enableDraftRecovery()`), takže
-samostatné panely a testy nepoužívajú používateľské úložisko. Bez argumentu sa obnoví
-koncept; ak neexistuje, otvorí sa externý `AppConfig.initialRhythmFile()` (chýbajúci súbor
-nechá prázdny editor bez chyby); explicitný súbor uloží predchádzajúci koncept do jednej zálohy. Debounce 400 ms
-a `flushDraft()` pri deaktivácii/zatvorení uložia aj neplatný či prázdny text. `saveTo()`
+Desktop pracuje iba so skutočnými súbormi používateľa a koncept neukladá (web áno).
+Launcher volá `startWithFile()`: súbor z argumentu, inak externý `AppConfig.initialRhythmFile()`
+(chýbajúci súbor nechá prázdny editor bez chyby). Stav editora (text, súbor, kurzor, uložená
+verzia, živé BPM/dialect) vracia `snapshotDocument()` ako `io.EditorDocument`; `dirty()` rozhoduje
+o otázke na uloženie (`DocumentGuard`) pri Nový/Otvoriť/zatvorení. `saveTo()`
 zapíše súbor cez dočasný súbor; pôvodný editor a uložená základná verzia sa aktualizujú
-až po úspechu. Zápis súboru a záznamu konceptu sú oddelené; úspešné ukladanie konceptu je tiché
-a v hlavičke (`HeaderStatus`, slot `DRAFT`) sa zobrazia len jeho chyby. `requestClose()` pri zrušení alebo neúspešnom uložení ponechá okno otvorené.
-Ak používateľ pri zatváraní zvolí „Nie“, `discardDraftChanges()` prepíše koncept uloženou verziou, aby sa odmietnuté
-zmeny pri ďalšom štarte neobnovili; po páde alebo násilnom ukončení sa koncept obnoví ako predtým.
+až po úspechu. `requestClose()` pri zrušení alebo neúspešnom uložení ponechá okno otvorené.
 
 ## 5. Dátový formát a pravidlá pri zmenách
 
