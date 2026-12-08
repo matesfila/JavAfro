@@ -603,6 +603,43 @@ it('stops playback and opens a YAML file dropped onto the editor while playing',
   expect(document.querySelector('.file-name')?.textContent).toBe('dropped.yaml');
 });
 
+it('keeps Otvoriť…, Nový rytmus and Obnoviť posledný súbor enabled while playing; each stops playback', async () => {
+  const start = await renderPlaying();
+  const stop = vi.mocked(AudioEngine.prototype.stop);
+  const fileButton = (label: string) => Array.from(document.querySelectorAll<HTMLButtonElement>('.file-options button'))
+    .find(button => button.textContent === label)!;
+  expect(fileButton('Otvoriť…').disabled).toBe(false);
+  expect(fileButton('Otvoriť…').title).toBe('Otvoriť YAML súbor');
+  expect(fileButton('Nový rytmus').disabled).toBe(false);
+  const opened = 'Opened:\n  bpm: 123\n  tracks: {djembe: "b.tt..s."}\n';
+  const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
+  Object.defineProperty(input, 'files', { value: [{ name: 'opened.yaml', size: opened.length, text: async () => opened }] });
+  await act(() => input.dispatchEvent(new Event('change', { bubbles: true })));
+  await act(() => vi.advanceTimersByTimeAsync(200));
+  expect(stop).toHaveBeenCalledOnce();
+  expect(mainButton().getAttribute('aria-pressed')).toBe('false');
+  expect(errorDialog()?.open ? errorDialog().textContent : '').toBe('');
+  expect(editor().state.doc.toString()).toBe(opened);
+  expect(document.querySelector('.file-name')?.textContent).toBe('opened.yaml');
+  expect(document.querySelector('.rhythm-heading h1')?.textContent).toBe('Opened');
+  expect(document.querySelector<HTMLInputElement>('#bpm-number')?.value).toBe('123');
+
+  await pressMain();
+  expect(mainButton().getAttribute('aria-pressed')).toBe('true');
+  expect(startedIds(start)).toEqual(['One', 'Opened']);
+  expect(start.mock.calls.at(-1)![0]).toMatchObject({ bpm: 123 });
+  expect(fileButton('Obnoviť posledný súbor').disabled).toBe(false);
+  await click('Nový rytmus');
+  expect(stop).toHaveBeenCalledTimes(2);
+  expect(mainButton().getAttribute('aria-pressed')).toBe('false');
+  expect(document.querySelector('.file-name')?.textContent).toBe('rytmus.yaml');
+
+  await pressMain();
+  await click('Obnoviť posledný súbor');
+  expect(stop).toHaveBeenCalledTimes(3);
+  expect(mainButton().getAttribute('aria-pressed')).toBe('false');
+});
+
 it('selects rhythms by swiping Play while stopped, then Play starts the selected one', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => three }));
   const start = vi.spyOn(AudioEngine.prototype, 'start').mockResolvedValue(true);

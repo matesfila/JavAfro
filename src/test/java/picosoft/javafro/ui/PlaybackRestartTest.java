@@ -200,6 +200,57 @@ public class PlaybackRestartTest {
             assertEquals(source, text.get());
             assertEquals(List.of(), new ArrayList<>(errors));
             assertEquals(1, sessions.size());
+            SwingUtilities.invokeAndWait(() -> {
+                assertEquals("dropped.yaml", ((JLabel) named(panel, "fileName")).getText());
+                assertEquals("Dropped", ((JLabel) named(panel, "rhythmName")).getText());
+                assertEquals(100, ((JSlider) named(panel, "tempoSlider")).getValue());
+            });
+            click(panel, "playButton");
+            awaitSessionCount(sessions, 2);
+            Session second = sessions.get(1);
+            assertTrue(second.started.await(2, TimeUnit.SECONDS));
+            assertEquals("Dropped", second.rhythm.name());
+            assertEquals(100, second.controls.snapshot().bpm());
+        } finally { close(panel, sessions); }
+    }
+
+    @Test
+    public void newDocumentWhilePlayingStopsPlaybackAndOpensTheBlankRhythm() throws Exception {
+        var sessions = new CopyOnWriteArrayList<Session>();
+        RhythmPlayerPanel panel = panel(sessions);
+        var errors = new CopyOnWriteArrayList<String>();
+        try {
+            click(panel, "playButton");
+            Session first = sessions.getFirst();
+            assertTrue(first.started.await(2, TimeUnit.SECONDS));
+            SwingUtilities.invokeAndWait(() -> {
+                panel.setErrorReporter(errors::add);
+                panel.getActionMap().get("newDocument").actionPerformed(null);
+            });
+            assertTrue(first.stopped);
+            first.release.countDown();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            var text = new AtomicReference<String>();
+            do {
+                SwingUtilities.invokeAndWait(() -> text.set(((JTextArea) named(panel, "yamlEditor")).getText()));
+                if (text.get().startsWith("\"New rhythm\":")) break;
+                Thread.sleep(10);
+            } while (System.nanoTime() < deadline);
+            assertTrue(text.get(), text.get().startsWith("\"New rhythm\":"));
+            assertEquals(List.of(), new ArrayList<>(errors));
+            assertEquals(1, sessions.size());
+            int initialTempo = AppConfig.defaults().initialTempo();
+            SwingUtilities.invokeAndWait(() -> {
+                assertEquals("rytmus.yaml", ((JLabel) named(panel, "fileName")).getText());
+                assertEquals("New rhythm", ((JLabel) named(panel, "rhythmName")).getText());
+                assertEquals(initialTempo, ((JSlider) named(panel, "tempoSlider")).getValue());
+            });
+            click(panel, "playButton");
+            awaitSessionCount(sessions, 2);
+            Session second = sessions.get(1);
+            assertTrue(second.started.await(2, TimeUnit.SECONDS));
+            assertEquals("New rhythm", second.rhythm.name());
+            assertEquals(initialTempo, second.controls.snapshot().bpm());
         } finally { close(panel, sessions); }
     }
 

@@ -236,8 +236,9 @@ export function App() {
   }
 
   function restoreLastFile() {
-    if (busy || isLoading || !restorableDraft) return;
+    if (isLoading || !restorableDraft) return;
     const draft = restorableDraft;
+    if (busy) stop();
     loadRequest.current++;
     if (activeDraft.current && hasUnsavedChanges(activeDraft.current)) {
       setReplacement({ text: draft.source, name: draft.fileName, fold: false, restored: draft });
@@ -250,7 +251,8 @@ export function App() {
   }, [replacement]);
 
   function newRhythm() {
-    if (busy || isLoading) return;
+    if (isLoading) return;
+    if (busy) stop();
     loadRequest.current++;
     requestReplacement(blankRhythmSource, 'rytmus.yaml', false);
   }
@@ -319,9 +321,8 @@ export function App() {
     }
   }, [rhythm, parsedDocument.source, source, busy]);
 
-  /** `stopPlayback`: a dropped file stops the playing rhythm instead of being refused. */
-  async function openFile(file: File, stopPlayback = false) {
-    if (busy && !stopPlayback) { showError('Pred otvorením iného rytmu stlač Stop.'); return; }
+  /** An opened or dropped file stops the playing rhythm. */
+  async function openFile(file: File) {
     if (!/\.ya?ml$/i.test(file.name)) { showError('Vyber súbor .yaml alebo .yml.'); return; }
     if (file.size > 3 * 1024 * 1024) { showError('YAML je príliš veľký (limit 3 MB).'); return; }
     if (busy) stop();
@@ -465,7 +466,7 @@ export function App() {
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault(); setDragging(false);
     if (event.dataTransfer.files.length !== 1) { showError('Presuň práve jeden YAML súbor.'); return; }
-    void openFile(event.dataTransfer.files[0], true);
+    void openFile(event.dataTransfer.files[0]);
   }
 
   /** Menu buttons close their dialog; the help group stays outside because About opens its own dialog. */
@@ -473,9 +474,9 @@ export function App() {
     if ((event.target as Element).closest('button:not(:disabled)')) event.currentTarget.closest('dialog')?.close();
   };
   const fileActions = <>
-    <button className="button subtle" onClick={newRhythm} disabled={busy || isLoading} title={busy ? 'Najprv stlač Stop' : 'Nový rytmus z prázdnej šablóny'}><NewIcon /><span>Nový rytmus</span></button>
-    <button className="button subtle" onClick={() => fileInput.current?.click()} disabled={busy || isLoading} title={busy ? 'Najprv stlač Stop' : 'Otvoriť YAML súbor'}><FolderIcon /><span>Otvoriť…</span></button>
-    <button className="button subtle" onClick={restoreLastFile} disabled={busy || isLoading || !restorableDraft} title={busy ? 'Najprv stlač Stop' : 'Znova otvoriť predchádzajúci súbor'}><RestoreIcon /><span>Obnoviť posledný súbor</span></button>
+    <button className="button subtle" onClick={newRhythm} disabled={isLoading} title="Nový rytmus z prázdnej šablóny"><NewIcon /><span>Nový rytmus</span></button>
+    <button className="button subtle" onClick={() => fileInput.current?.click()} disabled={isLoading} title="Otvoriť YAML súbor"><FolderIcon /><span>Otvoriť…</span></button>
+    <button className="button subtle" onClick={restoreLastFile} disabled={isLoading || !restorableDraft} title="Znova otvoriť predchádzajúci súbor"><RestoreIcon /><span>Obnoviť posledný súbor</span></button>
     <button className="button subtle" onClick={save} disabled={isLoading}><DownloadIcon /><span>Uložiť ako…</span></button>
   </>;
   const modeButton = <button className="button mode-button" aria-pressed={overwrite} title="Zapnuté: prepisovanie. Vypnuté: vkladanie. (Insert)" onMouseDown={event => event.preventDefault()} onClick={() => setOverwriteMode(previous => !previous)}>Prepisovanie</button>;

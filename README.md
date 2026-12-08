@@ -137,7 +137,8 @@ rytmu pod kurzorom, **Play/Stop**, tempo a rozbaľovacie panely **Mixer**, **Dia
 Jeden súbor `.yaml` alebo `.yml` možno tiež presunúť z Prieskumníka priamo do okna
 alebo editora. Kým súbor ťaháš nad oknom, editor prekryje prerušovaný rámček
 s nápisom „Pusti sem YAML súbor“. Načíta sa jeho obsah, tempo a dialect. Ak práve hrá rytmus,
-presunutie súboru prehrávanie zastaví. Viac súborov, priečinky a iné prípony sa odmietnu.
+presunutie súboru prehrávanie zastaví (rovnako ako Otvoriť YAML… a Nový rytmus).
+Viac súborov, priečinky a iné prípony sa odmietnu.
 Pred nahradením neuloženej práce sa ponúkne zrušenie, uloženie a pokračovanie
 alebo pokračovanie bez uloženia. Aj neplatný YAML sa dá otvoriť na opravu.
 Bežné kopírovanie a vkladanie textu funguje naďalej.

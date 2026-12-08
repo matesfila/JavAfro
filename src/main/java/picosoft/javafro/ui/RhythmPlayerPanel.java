@@ -64,7 +64,7 @@ public final class RhythmPlayerPanel extends JPanel {
     private PlaybackSession sequencer;
     private SwingWorker<Void, Void> worker;
     private PlaybackRequest pendingPlayback;
-    /** Runs once the stopped playback worker has ended, instead of any queued playback; see {@link #openDroppedFile}. */
+    /** Runs once the stopped playback worker has ended, instead of any queued playback; see {@link #replaceStoppingPlayback}. */
     private Runnable afterPlayback;
     private Rhythm selectedDefinition;
     private String savedSource;
@@ -193,8 +193,6 @@ public final class RhythmPlayerPanel extends JPanel {
         files.add(menuHeading("Pomoc"));
         files.add(guide); files.add(visualGuide); files.add(about);
         fileMenu.addActionListener(event -> {
-            newDocument.setEnabled(worker == null);
-            openItem.setEnabled(worker == null);
             files.show(fileMenu, fileMenu.getWidth() - files.getPreferredSize().width, fileMenu.getHeight() + 2);
         });
         actions.add(fileMenu);
@@ -566,9 +564,8 @@ public final class RhythmPlayerPanel extends JPanel {
     }
 
     private void newDocument() {
-        if (worker != null) { showError("Najprv stlač Stop."); return; }
         String blank = "\"New rhythm\":\n  bpm: " + config.initialTempo() + "\n  timeSignature: \"4/4\"\n  stepsPerBeat: 4\n  tracks:\n    djembe: \"b.tt..s.\"\n";
-        replaceDocument(blank, null);
+        replaceStoppingPlayback(blank, null);
     }
 
     private void openHelp(HelpDocuments.Document document) {
@@ -676,24 +673,22 @@ public final class RhythmPlayerPanel extends JPanel {
 
     private TransferHandler fileDropHandler(TransferHandler fallback) {
         return new YamlFileTransferHandler(fallback, path -> {
-            try { openDroppedFile(path); }
+            try { openFile(path); }
             catch (IOException exception) { throw new UncheckedIOException(exception); }
         }, this::showError);
     }
 
-    /** A dropped file stops the playing rhythm and opens once the playback worker has ended. */
-    private void openDroppedFile(Path path) throws IOException {
-        if (worker == null) { openFile(path); return; }
+    /** An opened or dropped file; while playing, it stops playback first (see {@link #replaceStoppingPlayback}). */
+    private void openFile(Path path) throws IOException {
         String source = Files.readString(path, StandardCharsets.UTF_8);
-        Path file = path.toAbsolutePath().normalize();
-        afterPlayback = () -> replaceDocument(source, file);
-        stopPlayback();
+        replaceStoppingPlayback(source, path.toAbsolutePath().normalize());
     }
 
-    private void openFile(Path path) throws IOException {
-        if (worker != null) throw new IllegalStateException("Pred otvorením iného rytmu zastav prehrávanie.");
-        String source = Files.readString(path, StandardCharsets.UTF_8);
-        replaceDocument(source, path.toAbsolutePath().normalize());
+    /** Replaces the document; while playing, it stops playback and replaces it once the playback worker has ended. */
+    private void replaceStoppingPlayback(String source, Path file) {
+        if (worker == null) { replaceDocument(source, file); return; }
+        afterPlayback = () -> replaceDocument(source, file);
+        stopPlayback();
     }
 
     private void shortcut(String key, String name, Runnable action) {
