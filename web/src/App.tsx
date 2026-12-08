@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react';
-import { YamlEditor, type EditCommand, type EditorInputMode, type YamlEditorHandle } from './Editor';
+import { YamlEditor, type EditCommand, type EditorHistory, type EditorInputMode, type YamlEditorHandle } from './Editor';
 import { AboutDialog } from './AboutDialog';
 import { ErrorDialog } from './ErrorDialog';
 import { SettingsPanel } from './SettingsPanel';
@@ -14,7 +14,7 @@ import { exportRhythm, writeDialect } from './rhythm-export';
 import blankRhythmSource from '../../rhythms/blankRhythm.yaml?raw';
 import { type Controls } from './timing';
 import { config } from './config';
-import { ArrowIcon, CollapseIcon, DocumentIcon, DownloadIcon, ExpandIcon, FolderIcon, FullscreenIcon, KeyboardIcon, NewIcon, PlayIcon, RestoreIcon } from './icons';
+import { ArrowIcon, CollapseIcon, DocumentIcon, DownloadIcon, ExpandIcon, FolderIcon, FullscreenIcon, KeyboardIcon, NewIcon, PlayIcon, RedoIcon, RestoreIcon, UndoIcon } from './icons';
 import { LiveView } from './LiveView';
 import { HeaderStatus } from './HeaderStatus';
 import { useSwipe } from './useSwipe';
@@ -59,6 +59,7 @@ export function App() {
   }, [inputMode, viewport.keyboard]);
   const [source, setSource] = useState('');
   const [overwrite, setOverwriteMode] = useState(false);
+  const [history, setHistory] = useState<EditorHistory>({ undo: false, redo: false });
   const [editorDocument, setEditorDocument] = useState({ revision: 0, foldRhythms: true });
   const [caretOffset, setCaretOffset] = useState(0);
   const caretRef = useRef(0);
@@ -516,11 +517,16 @@ export function App() {
             </div>
             </> : <p>Otvor rytmus pre nastavenie mixera.</p>;
   const keepFocus = (event: ReactMouseEvent) => event.preventDefault();
-  const shortcutModifier = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl+';
+  const mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+  const shortcutModifier = mac ? '⌘' : 'Ctrl+';
   const editItem = (command: EditCommand, label: string, title: string, key: string) =>
     <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.edit(command)} disabled={isLoading || !source.trim()} title={title}>
       <span>{label}</span><span className="menu-shortcut">{shortcutModifier + key}</span></button>;
   const editorMenu = <MenuDropdown label="Editor" title="Rozbalenie, zbalenie a úpravy riadkov a rytmov" className="editor-menu">
+    <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.undo()} disabled={isLoading || !history.undo} title="Vrátiť poslednú zmenu"><UndoIcon /><span>Undo</span><span className="menu-shortcut">{shortcutModifier + 'Z'}</span></button>
+    {/* CodeMirror's historyKeymap redoes with Mod-y, but with Mod-Shift-z on a Mac. */}
+    <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.redo()} disabled={isLoading || !history.redo} title="Zopakovať vrátenú zmenu"><RedoIcon /><span>Redo</span><span className="menu-shortcut">{shortcutModifier + (mac ? 'Shift+Z' : 'Y')}</span></button>
+    <div role="separator" className="menu-separator" />
     <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.unfoldAll()} disabled={isLoading || !source.trim()} title="Rozbaliť všetky rytmy v editore"><ExpandIcon /><span>Rozbaliť všetko</span></button>
     <button type="button" role="menuitem" className="menu-item" onMouseDown={keepFocus} onClick={() => editor.current?.foldAll()} disabled={isLoading || !source.trim()} title="Zbaliť všetky rytmy v editore"><CollapseIcon /><span>Zbaliť všetko</span></button>
     <div role="separator" className="menu-separator" />
@@ -572,7 +578,7 @@ export function App() {
             </span>
             <div className="editor-actions">{keyboardButton}{editorMenu}{moveButtons}</div>
           </div>
-          <div className="editor-wrap"><YamlEditor ref={editor} key={editorDocument.revision} readOnly={isLoading} inputMode={inputMode} onCloseNotes={() => changeInputMode('surface')} onSystemKeyboard={viewport.touchInput ? () => changeInputMode('keyboard') : undefined}onPatternTap={inputMode === 'keyboard' ? undefined : editTappedPattern} foldRhythms={editorDocument.foldRhythms} overwriteButton={modeButton} overwrite={overwrite} onOverwriteChange={setOverwriteMode} value={source} onChange={editSource} caretOffset={caretOffset} onCaretChange={offset => {
+          <div className="editor-wrap"><YamlEditor ref={editor} key={editorDocument.revision} onHistoryChange={setHistory} readOnly={isLoading} inputMode={inputMode} onCloseNotes={() => changeInputMode('surface')} onSystemKeyboard={viewport.touchInput ? () => changeInputMode('keyboard') : undefined}onPatternTap={inputMode === 'keyboard' ? undefined : editTappedPattern} foldRhythms={editorDocument.foldRhythms} overwriteButton={modeButton} overwrite={overwrite} onOverwriteChange={setOverwriteMode} value={source} onChange={editSource} caretOffset={caretOffset} onCaretChange={offset => {
             caretRef.current = offset; setCaretOffset(offset);
             if (activeDraft.current) {
               const draft = { ...activeDraft.current, caretOffset: Math.min(offset, activeDraft.current.source.length) };

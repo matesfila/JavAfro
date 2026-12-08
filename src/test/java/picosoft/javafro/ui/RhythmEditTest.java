@@ -120,4 +120,46 @@ public class RhythmEditTest {
             assertTrue(editor.getText().contains("\nOne - kópia:\nOne - kópia:\n"));
         });
     }
+
+    @Test public void editorMenuUndoesAndRedoesAndDisablesWhenNothingToDo() throws Exception {
+        String yaml = "One:\n  bpm: 90\n  tracks: {djembe: 'b.tt..s.'}\n";
+        SwingUtilities.invokeAndWait(() -> {
+            var panel = new RhythmPlayerPanel(yaml);
+            var editor = (RSyntaxTextArea) NotePadTest.find(panel, "yamlEditor");
+            var menu = panel.editMenu();
+            var undo = (JMenuItem) menu.getComponent(0);
+            var redo = (JMenuItem) menu.getComponent(1);
+            assertEquals("undoItem", undo.getName());
+            assertEquals("Undo", undo.getText());
+            assertEquals("redoItem", redo.getName());
+            assertEquals("Redo", redo.getText());
+            assertTrue(menu.getComponent(2) instanceof JSeparator);
+            assertEquals("Rozbaliť všetko", ((JMenuItem) menu.getComponent(3)).getText());
+
+            panel.updateEditMenu();
+            assertFalse(undo.isEnabled());
+            assertFalse(redo.isEnabled());
+            panel.setAllFolds(false);
+            editor.setCaretPosition(yaml.indexOf("90"));
+            item(panel, "lineMenu", "duplicateLineItem").doClick(0);
+            String duplicated = yaml.replace("  bpm: 90\n", "  bpm: 90\n  bpm: 90\n");
+            assertEquals(duplicated, editor.getText());
+            panel.updateEditMenu();
+            assertTrue(undo.isEnabled());
+            assertFalse(redo.isEnabled());
+            undo.doClick(0);
+            assertEquals(yaml, editor.getText());
+            panel.updateEditMenu();
+            assertFalse(undo.isEnabled());
+            assertTrue(redo.isEnabled());
+            redo.doClick(0);
+            assertEquals(duplicated, editor.getText());
+
+            var event = new java.awt.event.ActionEvent(editor, 0, "");
+            editor.getActionMap().get(editor.getInputMap().get(KeyStroke.getKeyStroke(KeyEvent.VK_Z, KeyEvent.CTRL_DOWN_MASK))).actionPerformed(event);
+            assertEquals(yaml, editor.getText());
+            editor.getActionMap().get(editor.getInputMap().get(KeyStroke.getKeyStroke(KeyEvent.VK_Y, KeyEvent.CTRL_DOWN_MASK))).actionPerformed(event);
+            assertEquals(duplicated, editor.getText());
+        });
+    }
 }

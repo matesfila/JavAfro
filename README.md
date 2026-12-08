@@ -179,11 +179,14 @@ zbalené rytmy zostanú zbalené a presun sa vráti jedným krokom späť (Ctrl+
 rytme (šípka hore), poslednom rytme (šípka dole) alebo neplatnom YAML sa nič nezmení.
 
 Desktop používa fyzickú klávesnicu na úpravu YAML. Ponuka **Editor** vpravo v lište editora
-obsahuje **Rozbaliť všetko** / **Zbaliť všetko**, ktoré rozbalia alebo zbalia všetky rytmy,
-a pod oddeľovačom podponuky **Riadok** a **Rytmus** (rovnako na webe):
+obsahuje **Undo** / **Redo**, pod oddeľovačom **Rozbaliť všetko** / **Zbaliť všetko**, ktoré
+rozbalia alebo zbalia všetky rytmy, a pod ďalším oddeľovačom podponuky **Riadok** a **Rytmus**
+(rovnako na webe):
 
 | Položka | Skratka | Čo urobí |
 |---|---|---|
+| **Undo** | Ctrl+Z | Vráti poslednú zmenu v editore. Sivá, keď nie je čo vrátiť. |
+| **Redo** | Ctrl+Y | Zopakuje vrátenú zmenu. Sivá, keď nie je čo zopakovať. Na webe na Macu ⌘Shift+Z. |
 | **Riadok → Duplikovať** | Ctrl+D | Skopíruje riadok pod kurzorom (alebo všetky označené riadky) pod neho; kurzor prejde do kópie. |
 | **Riadok → Zakomentovať** | Ctrl+/ | Pridá `# ` na začiatok riadku (alebo označených riadkov). Ak sú už všetky zakomentované, komentár odstráni. |
 | **Rytmus → Duplikovať** | Ctrl+Shift+D | Vloží pod rytmus pod kurzorom jeho kópiu s názvom `názov - kópia` (ak už existuje, `názov - kópia 2` atď.). |

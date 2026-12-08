@@ -819,7 +819,7 @@ it('lists folding and the Riadok and Rytmus submenus in the Editor menu, which r
   await act(() => root.render(createElement(App)));
   const menu = document.querySelector<HTMLElement>('.editor-menu .menu-dropdown')!;
   expect(Array.from(menu.children, item => item.getAttribute('role') === 'separator' ? '---' : item.getAttribute('role') === 'menu' ? null : item.textContent))
-    .toEqual(['Rozbaliť všetko', 'Zbaliť všetko', '---', 'Riadok', null, 'Rytmus', null]);
+    .toEqual(['UndoCtrl+Z', 'RedoCtrl+Y', '---', 'Rozbaliť všetko', 'Zbaliť všetko', '---', 'Riadok', null, 'Rytmus', null]);
   for (const submenu of menu.querySelectorAll('.submenu')) {
     expect(Array.from(submenu.querySelectorAll('.menu-item > span:first-child'), item => item.textContent)).toEqual(['Duplikovať', 'Zakomentovať']);
   }
@@ -861,6 +861,39 @@ it('duplicates and comments lines and rhythms from the Editor submenus and short
   expect(view.state.doc.toString()).toContain('\nOne - kópia:\n  bpm: 90\n');
   await act(() => view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', code: 'KeyD', keyCode: 68, ctrlKey: true, bubbles: true })));
   expect(view.state.doc.toString()).toContain('\nOne - kópia:\nOne - kópia:\n');
+});
+
+it('undoes and redoes from the Editor menu, disabled when there is nothing to undo or redo', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
+  await act(() => root.render(createElement(App)));
+  const view = editor();
+  const menu = document.querySelector<HTMLElement>('.editor-menu .menu-dropdown')!;
+  const item = (label: string) => Array.from(menu.querySelectorAll<HTMLButtonElement>(':scope > .menu-item'))
+    .find(button => button.querySelector('span')?.textContent === label)!;
+  const use = async (label: string) => {
+    await click('Editor');
+    await act(() => item(label).click());
+    expect(menu.hidden).toBe(true);
+  };
+  expect(item('Undo').disabled).toBe(true);
+  expect(item('Redo').disabled).toBe(true);
+  const edited = yaml.replace('bpm: 90', 'bpm: 100');
+  await act(() => view.dispatch({ changes: { from: yaml.indexOf('90'), to: yaml.indexOf('90') + 2, insert: '100' }, userEvent: 'input.type' }));
+  expect(item('Undo').disabled).toBe(false);
+  expect(item('Redo').disabled).toBe(true);
+  await use('Undo');
+  expect(view.state.doc.toString()).toBe(yaml);
+  expect(item('Undo').disabled).toBe(true);
+  expect(item('Redo').disabled).toBe(false);
+  await use('Redo');
+  expect(view.state.doc.toString()).toBe(edited);
+  expect(item('Redo').disabled).toBe(true);
+  const key = (key: string, keyCode: number) => act(() => view.contentDOM.dispatchEvent(
+    new KeyboardEvent('keydown', { key, code: 'Key' + key.toUpperCase(), keyCode, ctrlKey: true, bubbles: true })));
+  await key('z', 90);
+  expect(view.state.doc.toString()).toBe(yaml);
+  await key('y', 89);
+  expect(view.state.doc.toString()).toBe(edited);
 });
 it('scales the fold arrows with pinch zoom, within half to double size', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));

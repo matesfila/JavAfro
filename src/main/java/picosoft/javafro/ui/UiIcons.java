@@ -14,7 +14,7 @@ import java.io.InputStream;
  * They paint in the component's foreground, so they follow enabled, hover and accent colors.
  */
 final class UiIcons {
-    enum Shape { PLAY, STOP, FOLDER, DOWNLOAD, NEW, RESTORE, DOCUMENT, INFO, ARROW_UP, ARROW_DOWN, COLLAPSE, EXPAND, KEYBOARD, CLOSE }
+    enum Shape { PLAY, STOP, FOLDER, DOWNLOAD, NEW, RESTORE, DOCUMENT, INFO, ARROW_UP, ARROW_DOWN, COLLAPSE, EXPAND, KEYBOARD, CLOSE, UNDO, REDO }
 
     private UiIcons() { }
 
@@ -74,6 +74,8 @@ final class UiIcons {
                     }
                     case COLLAPSE -> { g.draw(open(6, 3, 10, 7, 14, 3)); g.draw(open(6, 17, 10, 13, 14, 17)); }
                     case EXPAND -> { g.draw(open(6, 7, 10, 3, 14, 7)); g.draw(open(6, 13, 10, 17, 14, 13)); }
+                    case UNDO -> drawUndo(g);
+                    case REDO -> { g.translate(20, 0); g.scale(-1, 1); drawUndo(g); } // Undo mirrored, like the web RedoIcon
                     case DOCUMENT -> {
                         g.draw(path(4, 2, 12, 2, 16, 6, 16, 18, 4, 18));
                         g.drawLine(7, 10, 13, 10); g.drawLine(7, 13, 13, 13);
@@ -104,6 +106,15 @@ final class UiIcons {
             if (component.isEnabled()) return component.getForeground();
             Color disabled = javax.swing.UIManager.getColor("Button.disabledText");
             return disabled == null ? SandTheme.MUTED : disabled;
+        }
+
+        /** A hook arrow pointing left (web UndoIcon): arrowhead, top line, a half circle on the right, bottom line. */
+        private static void drawUndo(Graphics2D g) {
+            g.draw(open(7, 4, 3, 8, 7, 12));
+            Path2D hook = open(3, 8, 12, 8);
+            hook.append(new java.awt.geom.Arc2D.Double(7, 8, 10, 10, 90, -180, java.awt.geom.Arc2D.OPEN), true);
+            hook.lineTo(8, 18);
+            g.draw(hook);
         }
 
         private static Path2D path(double... points) {

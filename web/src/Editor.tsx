@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type 
 import { EditorView } from 'codemirror';
 import { Compartment, EditorState, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
+import { redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
 import { editorSetup } from './editor-setup';
 import { yaml } from '@codemirror/lang-yaml';
 import { config } from './config';
@@ -58,7 +59,13 @@ export interface YamlEditorHandle {
   unfoldAll: () => void;
   /** Editor → Riadok / Rytmus commands (rhythm-edit.ts), also on Ctrl+D, Ctrl+/, Ctrl+Shift+D and Ctrl+Shift+/. */
   edit: (command: EditCommand) => void;
+  /** Editor → Undo / Redo, also on Ctrl+Z and Ctrl+Y (CodeMirror historyKeymap). */
+  undo: () => void;
+  redo: () => void;
 }
+
+/** Whether the editor history has a change to undo or redo (enables Editor → Undo / Redo). */
+export interface EditorHistory { undo: boolean; redo: boolean }
 
 export type EditCommand = 'duplicateLine' | 'commentLine' | 'duplicateRhythm' | 'commentRhythm';
 
@@ -193,7 +200,7 @@ function onFingerTap(editor: EditorView, tap: (x: number, y: number) => void) {
   };
 }
 
-export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, foldRhythms = true, overwrite = false, overwriteButton, onOverwriteChange, onCloseNotes, onSystemKeyboard, onPatternTap, inputMode = 'keyboard', readOnly = false }: {
+export function YamlEditor({ ref, value, onChange, onHistoryChange, onCaretChange, caretOffset, foldRhythms = true, overwrite = false, overwriteButton, onOverwriteChange, onCloseNotes, onSystemKeyboard, onPatternTap, inputMode = 'keyboard', readOnly = false }: {
   ref?: Ref<YamlEditorHandle>;
   /**
    * A finger tap on a track pattern moves the caret to the start of the tapped bar, then calls
@@ -204,7 +211,10 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
   onCloseNotes?: () => void;
   /** The Sys. keyb. button on the musical keyboard; without it the button is hidden (no touch input). */
   onSystemKeyboard?: () => void;
-  value: string; onChange: (value: string) => void; onCaretChange: (offset: number) => void; caretOffset: number;
+  value: string; onChange: (value: string) => void;
+  /** Called after the editor is created and whenever undo or redo becomes possible or impossible. */
+  onHistoryChange?: (history: EditorHistory) => void;
+  onCaretChange: (offset: number) => void; caretOffset: number;
   foldRhythms?: boolean;
   overwrite?: boolean; onOverwriteChange: (overwrite: boolean) => void;
   overwriteButton: ReactNode;
@@ -216,6 +226,7 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
   const inputAttributes = useRef(new Compartment());
   const editing = useRef(new Compartment());
   const change = useRef(onChange); change.current = onChange;
+  const historyChange = useRef(onHistoryChange); historyChange.current = onHistoryChange;
   const caretChange = useRef(onCaretChange); caretChange.current = onCaretChange;
   const modeChange = useRef(onOverwriteChange); modeChange.current = onOverwriteChange;
   const patternTap = useRef(onPatternTap); patternTap.current = onPatternTap;
@@ -232,6 +243,18 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
       const editor = view.current;
       if (!editor) return;
       runEditCommand(editor, command);
+      editor.focus();
+    },
+    undo() {
+      const editor = view.current;
+      if (!editor) return;
+      undo(editor);
+      editor.focus();
+    },
+    redo() {
+      const editor = view.current;
+      if (!editor) return;
+      redo(editor);
       editor.focus();
     },
     moveRhythm(direction) {
@@ -289,6 +312,13 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
     }
     let barSnapUntil = 0;
     const barSnap = patternBarSnap(() => performance.now() <= barSnapUntil);
+    let history: EditorHistory | undefined;
+    function reportHistory(state: EditorState) {
+      const next = { undo: undoDepth(state) > 0, redo: redoDepth(state) > 0 };
+      if (next.undo === history?.undo && next.redo === history.redo) return;
+      history = next;
+      historyChange.current?.(next);
+    }
     const editor = new EditorView({
       parent: host.current!, doc: value, selection: { anchor: Math.min(caretOffset, value.length) },
       extensions: [editKeymap, barSnap, overwriteExtension, overwriteState.init(() => overwrite), editorSetup, yaml(), rhythmDiagnostics, theme, zoomRemeasure.of(remeasureThemes[0]),
@@ -302,6 +332,7 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
             caretChange.current(update.state.selection.main.head);
           }
           if (update.state.field(overwriteState) !== update.startState.field(overwriteState)) modeChange.current(update.state.field(overwriteState));
+          if (update.transactions.length) reportHistory(update.state);
         })],
     });
     view.current = editor;
@@ -317,6 +348,7 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
       tapped();
     });
     updateInstrument(editor.state);
+    reportHistory(editor.state);
     if (foldRhythms) editor.dispatch({ effects: rhythmFoldEffects(editor.state) });
     return () => { removePinchZoom(); removeFingerTap(); editor.destroy(); view.current = null; };
     // The editor instance is retained while documents change.

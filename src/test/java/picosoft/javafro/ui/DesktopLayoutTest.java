@@ -231,12 +231,12 @@ public class DesktopLayoutTest {
                 if (component instanceof JMenuItem item) labels.add(item.getText());
                 else if (component instanceof JSeparator) labels.add("---");
             }
-            assertEquals(java.util.List.of("Rozbaliť všetko", "Zbaliť všetko", "---", "Riadok", "Rytmus"), labels);
+            assertEquals(java.util.List.of("Undo", "Redo", "---", "Rozbaliť všetko", "Zbaliť všetko", "---", "Riadok", "Rytmus"), labels);
             var items = panel.editMenu().getComponents();
             assertEquals(2, folds.getFoldCount());
-            ((JMenuItem) items[0]).doClick(0);
+            ((JMenuItem) items[3]).doClick(0);
             for (int i = 0; i < folds.getFoldCount(); i++) assertFalse(folds.getFold(i).isCollapsed());
-            ((JMenuItem) items[1]).doClick(0);
+            ((JMenuItem) items[4]).doClick(0);
             for (int i = 0; i < folds.getFoldCount(); i++) assertTrue(folds.getFold(i).isCollapsed());
         });
     }

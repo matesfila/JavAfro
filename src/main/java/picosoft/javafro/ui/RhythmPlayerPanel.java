@@ -71,6 +71,7 @@ public final class RhythmPlayerPanel extends JPanel {
     private Path currentFile;
     private final JPopupMenu fileMenuPopup = new JPopupMenu();
     private final JPopupMenu editMenuPopup = new JPopupMenu();
+    private Runnable updateEditMenu = () -> { };
 
     public RhythmPlayerPanel(String yaml) {
         this(yaml, AppConfig.defaults());
@@ -214,6 +215,8 @@ public final class RhythmPlayerPanel extends JPanel {
     /** The Súbor popup and the Editor popup in the editor toolbar, for tests. */
     JPopupMenu fileMenu() { return fileMenuPopup; }
     JPopupMenu editMenu() { return editMenuPopup; }
+    /** Enables the Editor menu items for the current text, history and editable state; runs when the menu opens. */
+    void updateEditMenu() { updateEditMenu.run(); }
 
     private static JMenuItem menuItem(String text, UiIcons.Shape icon, String accelerator, java.awt.event.ActionListener action) {
         JMenuItem item = new JMenuItem(text);
@@ -266,6 +269,15 @@ public final class RhythmPlayerPanel extends JPanel {
         });
         // The × key of the musical keyboard turns the toggle off like a click on it.
         notePad.onClose(() -> { if (keyboard.isSelected()) keyboard.doClick(0); });
+        // RSyntaxTextArea's own Ctrl+Z / Ctrl+Y bindings undo and redo; the menu shows them.
+        JMenuItem undo = menuItem("Undo", UiIcons.Shape.UNDO, "control Z", event -> editor.undoLastAction());
+        undo.setName("undoItem");
+        undo.setToolTipText("Vrátiť poslednú zmenu");
+        JMenuItem redo = menuItem("Redo", UiIcons.Shape.REDO, "control Y", event -> editor.redoLastAction());
+        redo.setName("redoItem");
+        redo.setToolTipText("Zopakovať vrátenú zmenu");
+        editMenuPopup.add(undo); editMenuPopup.add(redo);
+        editMenuPopup.addSeparator();
         JMenuItem expandAll = menuItem("Rozbaliť všetko", UiIcons.Shape.EXPAND, null, event -> setAllFolds(false));
         JMenuItem collapseAll = menuItem("Zbaliť všetko", UiIcons.Shape.COLLAPSE, null, event -> setAllFolds(true));
         editMenuPopup.add(expandAll); editMenuPopup.add(collapseAll);
@@ -295,11 +307,16 @@ public final class RhythmPlayerPanel extends JPanel {
         editorMenu.setFocusable(false);
         editorMenu.setMargin(new Insets(2, 10, 2, 10));
         editorMenu.setFont(editorMenu.getFont().deriveFont(editorMenu.getFont().getSize2D() - 1f));
-        editorMenu.addActionListener(event -> {
+        updateEditMenu = () -> {
             boolean hasText = !editor.getText().isBlank();
             collapseAll.setEnabled(hasText);
             expandAll.setEnabled(hasText);
             for (JMenuItem item : editCommands) item.setEnabled(hasText && editor.isEditable());
+            undo.setEnabled(editor.isEditable() && editor.canUndo());
+            redo.setEnabled(editor.isEditable() && editor.canRedo());
+        };
+        editorMenu.addActionListener(event -> {
+            updateEditMenu();
             editMenuPopup.show(editorMenu, editorMenu.getWidth() - editMenuPopup.getPreferredSize().width, editorMenu.getHeight() + 2);
         });
 
