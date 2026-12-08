@@ -4,13 +4,17 @@
 
 .DESCRIPTION
   The plan is a JSON array, one item per task, in the order the issues should be created:
-    [{ "line": 8, "text": "- [] feat: ...", "label": "enhancement", "title": "English title" }]
+    [{ "line": 8, "text": "- [] feat: ...", "label": "enhancement", "title": "English title", "area": "editor" }]
   "line" is 1-based, "text" is the exact current first line of the entry (checked before anything is done).
+  "area" is optional: one of the Area options of the GitHub Project, or empty for no area.
   The issue body is the text after the "feat: "/"sugg: "/"bug: " prefix plus the indented "  - " sub-bullets,
   taken verbatim from TODO.md.
 
 .PARAMETER Preview
   Only print what would be created and flag existing issues with the same body. Changes nothing.
+
+.PARAMETER ProjectNumber
+  The GitHub Project (v2) that gets the new issues with an area. Its owner is -Owner (default: the repo owner).
 
 .PARAMETER NoGitHub
   Test only: skip GitHub and just remove the planned entries from the TODO file.
@@ -21,6 +25,8 @@ param(
     [switch]$Preview,
     [string]$TodoPath,
     [string]$Repo,
+    [int]$ProjectNumber = 2,
+    [string]$Owner,
     [switch]$NoGitHub
 )
 
@@ -28,6 +34,8 @@ $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $prefixLabels = @{ feat = 'enhancement'; sugg = 'suggestion'; bug = 'bug' }
 $labelColors = @{ enhancement = 'a2eeef'; suggestion = 'c5def5'; bug = 'd73a4a' }
+$areaFieldName = 'Area'
+$areas = @('editor', 'sequencer', 'sampler', 'content', 'infrastructure')
 $taskPattern = '^- \[\] (feat|sugg|bug): (.*)$'
 $subBulletPattern = '^\s+- '
 
@@ -86,6 +94,10 @@ try {
             throw "Line ${lineNo}: prefix '$prefix' needs label '$($prefixLabels[$prefix])', the plan has '$($item.label)'."
         }
         if ([string]::IsNullOrWhiteSpace($item.title)) { throw "Line ${lineNo}: the title is empty." }
+        $area = ([string]$item.area).Trim()
+        if ($area -and $areas -cnotcontains $area) {
+            throw "Line ${lineNo}: area '$area' is not one of: $($areas -join ', ')."
+        }
         $indices = @($lineNo - 1)
         $k = $lineNo
         while ($k -lt $lines.Count -and $lines[$k] -match $subBulletPattern) {
@@ -97,6 +109,7 @@ try {
             Line    = $lineNo
             Label   = [string]$item.label
             Title   = ([string]$item.title).Trim()
+            Area    = $area
             Body    = ($bodyLines -join "`n")
             Indices = $indices
         }
@@ -113,6 +126,7 @@ try {
             if (-not $Repo) { $Repo = (& $gh repo view --json nameWithOwner -q .nameWithOwner) }
         } finally { Pop-Location }
         if ($LASTEXITCODE -ne 0 -or -not $Repo) { throw 'Could not find the GitHub repository.' }
+        if (-not $Owner) { $Owner = ($Repo -split '/')[0] }
     }
 
     # --- Preview ---------------------------------------------------------------------------------
@@ -129,7 +143,8 @@ try {
         $n = 0
         foreach ($task in $tasks) {
             $n++
-            "$n. [$($task.Label)] $($task.Title)   (TODO.md line $($task.Line))"
+            $area = if ($task.Area) { $task.Area } else { 'no area' }
+            "$n. [$($task.Label) | $area] $($task.Title)   (TODO.md line $($task.Line))"
             foreach ($bodyLine in ($task.Body -split "`n")) { "     | $bodyLine" }
             $normalized = Get-NormalizedBody $task.Body
             foreach ($issue in $existing) {
@@ -145,6 +160,7 @@ try {
     # --- Create the issues -----------------------------------------------------------------------
     $exported = @()
     $failure = $null
+    $areaFailures = @()
     $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('todo-to-issues-' + [guid]::NewGuid())
     New-Item -ItemType Directory -Path $tempDir | Out-Null
     try {
@@ -156,6 +172,24 @@ try {
                 if ($haveLabels -notcontains $label) {
                     & $gh label create $label --repo $Repo --color $labelColors[$label] | Out-Null
                     if ($LASTEXITCODE -ne 0) { throw "Could not create the label '$label'." }
+                }
+            }
+            # Read the Project's Area field once, so a missing scope or option stops before any issue exists.
+            $areaField = $null
+            if (@($tasks | Where-Object { $_.Area }).Count -gt 0) {
+                $projectJson = & $gh project view $ProjectNumber --owner $Owner --format json
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Could not read Project $ProjectNumber of $Owner. The gh token needs the 'project' scope: gh auth refresh -h github.com -s project"
+                }
+                $projectId = (ConvertFrom-Json ($projectJson -join "`n")).id
+                $fieldJson = & $gh project field-list $ProjectNumber --owner $Owner --format json
+                if ($LASTEXITCODE -ne 0) { throw "gh project field-list failed for Project $ProjectNumber." }
+                $areaField = (ConvertFrom-Json ($fieldJson -join "`n")).fields | Where-Object { $_.name -ceq $areaFieldName }
+                if (-not $areaField) { throw "Project $ProjectNumber has no '$areaFieldName' field." }
+                foreach ($area in ($tasks | Where-Object { $_.Area } | ForEach-Object { $_.Area } | Select-Object -Unique)) {
+                    if (-not ($areaField.options | Where-Object { $_.name -ceq $area })) {
+                        throw "The '$areaFieldName' field of Project $ProjectNumber has no option '$area'."
+                    }
                 }
             }
         }
@@ -176,6 +210,21 @@ try {
             }
             "$($task.Line)`t$url`t$($task.Title)"
             $exported += $task
+            if ($task.Area) {
+                # The issue already exists, so a failure here is only a warning: its TODO entry is still removed.
+                $optionId = ($areaField.options | Where-Object { $_.name -ceq $task.Area }).id
+                $itemJson = & $gh project item-add $ProjectNumber --owner $Owner --url $url --format json
+                $ok = $LASTEXITCODE -eq 0
+                if ($ok) {
+                    $itemId = (ConvertFrom-Json ($itemJson -join "`n")).id
+                    & $gh project item-edit --id $itemId --project-id $projectId --field-id $areaField.id --single-select-option-id $optionId | Out-Null
+                    $ok = $LASTEXITCODE -eq 0
+                }
+                if (-not $ok) {
+                    Write-Warning "Could not set Area '$($task.Area)' for $url."
+                    $areaFailures += "$url ($($task.Area))"
+                }
+            }
         }
     } finally {
         Remove-Item -Recurse -Force $tempDir -ErrorAction SilentlyContinue
@@ -197,6 +246,9 @@ try {
         }
         [System.IO.File]::WriteAllText($TodoPath, ($kept -join $newline), $utf8)
         "Removed $($exported.Count) entries from $TodoPath."
+    }
+    if ($areaFailures.Count -gt 0) {
+        "Area was not set for: $($areaFailures -join '; '). Set it by hand in Project $ProjectNumber."
     }
     if ($failure) { throw $failure }
 } finally {
