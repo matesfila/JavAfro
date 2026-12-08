@@ -1,0 +1,44 @@
+"Konowulen 2":
+  bpm: 120
+  timeSignature: "12/8"
+  stepsPerBeat: 3
+  dialect: [0, -0.17, 0]
+  tracks:
+    djembe:     "s.ts..s.ts.."
+    dundun:     "............|dd.d...dd.d."
+    sangban:    "s..i.i....s.|.....s......"
+    kensereni:  "..K.KK..K.KK"
+
+"Kurabadon":
+  bpm: 120
+  timeSignature: "12/8"
+  stepsPerBeat: 3
+  dialect: [0, -0.17, 0]
+  tracks:
+    djembe:     "s.ts..s.ts.."
+    dundun:     ".......d....|dd.d.d.dd..."
+    sangban:    "...i.i..s.s.|..........s."
+    kensereni:  "..K.KK..K.KK"
+
+
+"Demoussonikelen":
+  bpm: 120
+  timeSignature: "12/8"
+  stepsPerBeat: 3
+  dialect: [0, -0.17, 0]
+  tracks:
+    djembe:     "s.ts..s.ts.."
+    dundun:     ".......d....|..dd........|.......d....|..dd........|.......d....|..dd......d.|.d..d..d....|..dd........"
+    sangban:    "........s.s.|s........i.i|...i.i..s.s.|s........i.i|...i.i..s.s.|s..........s|..s..s..s.s.|s........i.i"
+    kensereni:  "..K.KK..K.KK"
+
+"Bolokonondo":
+  bpm: 120
+  timeSignature: "12/8"
+  stepsPerBeat: 3
+  dialect: [0, -0.17, 0]
+  tracks:
+    djembe:     "s.ts..s.ts.."
+    dundun:     "............|..D....DD...|............|..D....DD..D|.D...D.D..DD|.......DD.D.|.DD.D..DD..."
+    sangban:    "i..i..i..i..|i..S.S....S.|i..i..i..i..|i..S.S....S.|...S....S...|S.SS.S.....S|.....S....S."
+    kensereni:  "..K.KK..K.KK"
