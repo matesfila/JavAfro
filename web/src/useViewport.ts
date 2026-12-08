@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// Keep this query in sync with the compact layout rules in style.css.
+// Keep this query in sync with the compact layout rules in style.css (and the inverse wide-layout query there).
 const compactQuery = '(max-width: 680px), (max-width: 960px) and (max-height: 500px)';
 const touchInputQuery = '(pointer: coarse)';
 

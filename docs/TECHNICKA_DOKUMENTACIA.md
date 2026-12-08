@@ -297,6 +297,11 @@ Pri softvérovej klávesnici sa prehrávanie zúži na základné ovládanie, ab
 priestor na editovanie. Natívny `dialog.showModal()` zabezpečuje modalitu a fokus;
 zatvorenie dialógu nevolá audio `stop()` ani nevytvára nový editor.
 
+V širokom rozložení (opak kompaktného dotazu z `useViewport.ts`) má karta
+prehrávania výšku editora (`contain: size`) a vlastný scrollbar. Otvorený Mixer,
+Dialect alebo Humanize preto nezväčší stránku a scrollovanie v pravom paneli
+neposúva editor. Desktop má pravý panel v `JScrollPane` (`RhythmPlayerPanel`).
+
 ### Typy a audio tok webu
 
 Webový `Rhythm` obsahuje aj odvodené `stepsPerBar` a `length`; `Track` nesie

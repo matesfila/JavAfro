@@ -7,6 +7,13 @@
 .control-group+.control-group{margin-top:18px}.control-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}.control-heading label{font-size:14px}.control-heading output,.bpm-value input{color:#795739;font-family:'Manrope Variable',sans-serif;font-size:23px;font-weight:600;font-variant-numeric:tabular-nums}.control-heading output small,.bpm-value span{font-family:'DM Sans Variable',sans-serif;font-size:11px;color:var(--muted);margin-left:4px;font-weight:400}.bpm-value{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;line-height:1}.bpm-value span{margin:0;font-size:10px}.bpm-value input{font-size:30px;width:3.4ch;pointer-events:auto;line-height:1.1;border:0;background:transparent;text-align:center;appearance:textfield;-moz-appearance:textfield;padding:0}.bpm-value input::-webkit-inner-spin-button{display:none}input[type=range]{width:100%;height:38px;margin:3px 0 0;accent-color:#987047;cursor:pointer;touch-action:pan-y}
 .dialect-options{margin-top:21px;border-top:1px solid var(--border)}.dialect-options summary{padding:16px 0 0;font-size:14px;color:#705840}.dialect-toolbar{display:flex;justify-content:end}.text-button{border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;color:#816447;min-height:38px;padding:6px 0;font-size:12px}.pulse-control{padding:7px 0}.pulse-control>div{display:flex;align-items:center;justify-content:space-between;font-size:13px}.pulse-control output{font-family:ui-monospace,Consolas,monospace;color:#795739;font-variant-numeric:tabular-nums}
 @media(max-width:850px){.site-header,main{width:calc(100% - 32px)}.workspace{grid-template-columns:minmax(0,1fr) 270px;gap:12px}.playback-card{padding:18px}}
+/* Wide layout (the opposite of the compact query in useViewport.ts): the editor and the playback card scroll independently.
+   contain:size keeps the card's content from growing the grid row, so the card takes the editor's height and scrolls itself. */
+@media (min-width: 961px), (min-width: 681px) and (min-height: 501px) {
+  .workspace { align-items: stretch; }
+  .playback-card { contain: size; overflow-y: auto; overscroll-behavior: contain; }
+  .editor-host .cm-scroller { overscroll-behavior: contain; }
+}
 @supports(padding:env(safe-area-inset-top)){.app{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
