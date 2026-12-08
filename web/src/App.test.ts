@@ -53,12 +53,12 @@ async function editorMenu(label: string) {
   await click(label);
 }
 
-/** Whether the keyboard button left of the Editor menu is on (Noty pad or system keyboard). */
+/** Whether the keyboard button left of the Editor menu is on (musical keyboard or system keyboard). */
 function keyboardOn() {
   return document.querySelector('.editor-actions .keyboard-button')?.getAttribute('aria-pressed') === 'true';
 }
 
-it.each([false, true])('shows the Noty pad and hides any keyboard with the keyboard button (touch: %s)', async touch => {
+it.each([false, true])('shows the musical keyboard and hides any keyboard with the keyboard button (touch: %s)', async touch => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(pointer: coarse)' && touch, addEventListener() {}, removeEventListener() {},
   }));
@@ -135,7 +135,7 @@ it('resets a leftover zoom when the system keyboard is hidden', async () => {
   }
 });
 
-it('closes the Noty pad with its close button and turns the keyboard button off', async () => {
+it('closes the musical keyboard with its close button and turns the keyboard button off', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
   await click('Klávesnica');
@@ -146,7 +146,7 @@ it('closes the Noty pad with its close button and turns the keyboard button off'
   expect(document.activeElement).not.toBe(editor().contentDOM);
 });
 
-it.each([false, true])('offers Sys. keyb. above Prepisovanie on the Noty pad only with touch input: %s', async touch => {
+it.each([false, true])('offers Sys. keyb. above Prepisovanie on the musical keyboard only with touch input: %s', async touch => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(pointer: coarse)' && touch, addEventListener() {}, removeEventListener() {},
   }));
@@ -169,7 +169,7 @@ it.each([false, true])('offers Sys. keyb. above Prepisovanie on the Noty pad onl
   expect(document.activeElement).toBe(editor().contentDOM);
 });
 
-it('toggles overwrite mode with the Prepisovanie button on the Noty keyboard', async () => {
+it('toggles overwrite mode with the Prepisovanie button on the musical keyboard', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
   await click('Klávesnica');
@@ -189,7 +189,7 @@ it('toggles overwrite mode with the Prepisovanie button on the Noty keyboard', a
   expect(view.state.doc.sliceString(anchor, anchor + 5)).toBe('...tt');
 });
 
-it('inserts a space and a new line from the Noty keyboard', async () => {
+it('inserts a space and a new line from the musical keyboard', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => yaml }));
   await act(() => root.render(createElement(App)));
   await click('Klávesnica');

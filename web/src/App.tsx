@@ -482,12 +482,12 @@ export function App() {
     editor.current?.setInputMode(nextMode);
     setInputMode(nextMode);
   }
-  /** A finger tap on a pattern edits it with the note pad in overwrite mode. Klávesnica keeps the system keyboard. */
+  /** A finger tap on a pattern edits it with the musical keyboard in overwrite mode. Klávesnica keeps the system keyboard. */
   function editTappedPattern() {
     setOverwriteMode(true);
     if (inputMode !== 'notes') changeInputMode('notes');
   }
-  // Enabled shows the Noty pad; disabled hides the Noty pad or the system keyboard.
+  // Enabled shows the musical keyboard; disabled hides the musical keyboard or the system keyboard.
   const keyboardEnabled = inputMode !== 'surface';
   const keyboardButton = <button type="button" className="button mode-button move-button keyboard-button" aria-label="Klávesnica" aria-pressed={keyboardEnabled} title={keyboardEnabled ? 'Skryť klávesnicu' : 'Zobraziť klávesnicu nôt'} onMouseDown={event => event.preventDefault()} onClick={() => changeInputMode(keyboardEnabled ? 'surface' : 'notes')}><KeyboardIcon /></button>;
   const moveButtons = <>

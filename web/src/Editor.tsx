@@ -200,9 +200,9 @@ export function YamlEditor({ ref, value, onChange, onCaretChange, caretOffset, f
    * this. Without it, taps place the caret as usual.
    */
   onPatternTap?: () => void;
-  /** The close button on the Noty pad. */
+  /** The close button on the musical keyboard. */
   onCloseNotes?: () => void;
-  /** The Sys. keyb. button on the Noty pad; without it the button is hidden (no touch input). */
+  /** The Sys. keyb. button on the musical keyboard; without it the button is hidden (no touch input). */
   onSystemKeyboard?: () => void;
   value: string; onChange: (value: string) => void; onCaretChange: (offset: number) => void; caretOffset: number;
   foldRhythms?: boolean;

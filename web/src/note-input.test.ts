@@ -14,7 +14,7 @@ function editor(doc: string, anchor: number, head = anchor, overwrite = false) {
   return target as unknown as EditorView;
 }
 
-describe('note pad editing', () => {
+describe('musical keyboard editing', () => {
   it('inserts separated balafon notes and overwrites one whole pitch', () => {
     const view = editor('""', 1);
     insertNote(view, 'g0', true); insertNote(view, 'c1', true); insertNote(view, '.', true);

@@ -288,7 +288,7 @@ public final class RhythmLoader {
         return null;
     }
 
-    /** Note symbols of a track name for the note keyboard; empty for an unknown or missing instrument. */
+    /** Note symbols of a track name for the musical keyboard; empty for an unknown or missing instrument. */
     public static List<String> notesFor(String instrumentId) {
         if (instrumentId == null || !INSTRUMENTS.contains(instrumentId)) return List.of();
         return NOTES.computeIfAbsent(instrumentId, id -> {

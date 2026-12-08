@@ -68,7 +68,7 @@ public abstract class AfroSampleInstrument implements Instrument {
                 if (notes.isEmpty() || (bell != null && !banks.containsKey(bell))) {
                     throw new IllegalArgumentException("Missing notes or invalid bell bank: " + entry.getKey());
                 }
-                // Keep manifest order: the note keyboard shows the notes in this order.
+                // Keep manifest order: the musical keyboard shows the notes in this order.
                 instruments.put((String) entry.getKey(), new Definition(bell, Collections.unmodifiableMap(notes)));
             }
             return new Manifest(Map.copyOf(banks), Map.copyOf(instruments));

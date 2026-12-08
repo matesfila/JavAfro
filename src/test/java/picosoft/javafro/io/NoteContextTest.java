@@ -7,7 +7,7 @@ import java.util.*;
 
 import static org.junit.Assert.*;
 
-/** Desktop counterpart of web/src/note-context.test.ts (note keyboard context and note lists). */
+/** Desktop counterpart of web/src/note-context.test.ts (musical keyboard context and note lists). */
 public class NoteContextTest {
     private static String at(String source) {
         int caret = source.indexOf('¦');

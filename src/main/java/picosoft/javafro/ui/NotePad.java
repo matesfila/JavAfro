@@ -12,7 +12,7 @@ import java.awt.event.ActionEvent;
 import java.util.List;
 
 /**
- * On-screen note keyboard for the track under the caret (port of web NotePad.tsx and note-input.ts).
+ * On-screen musical keyboard for the track under the caret (port of web NotePad.tsx and note-input.ts).
  * Buttons never take focus, so the caret and selection stay in the editor; every key press is one undo step.
  */
 final class NotePad extends JPanel {

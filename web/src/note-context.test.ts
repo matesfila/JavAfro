@@ -10,7 +10,7 @@ function at(source: string) {
   return instrumentAtCaret(source.replace('¦', ''), caret);
 }
 
-describe('note keyboard context', () => {
+describe('musical keyboard context', () => {
   it('follows the active track, in manifest order, quoted keys and empty values', () => {
     for (const instrument of instruments) {
       expect(at(`demo:\n  tracks:\n    '${instrument}': "..¦.."\n    djembe: "...."`)).toBe(instrument);

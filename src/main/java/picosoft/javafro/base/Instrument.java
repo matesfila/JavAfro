@@ -24,7 +24,7 @@ public interface Instrument {
         return note != null && note.length() == 1 && supportsNote(note.charAt(0));
     }
 
-    /** Every note symbol accepted by {@link #supportsNote(String)}, in display order (desktop note keyboard). */
+    /** Every note symbol accepted by {@link #supportsNote(String)}, in display order (desktop musical keyboard). */
     default java.util.List<String> notes() { return java.util.List.of("x"); }
 
     default Instrument voice(String note, int humanize) {

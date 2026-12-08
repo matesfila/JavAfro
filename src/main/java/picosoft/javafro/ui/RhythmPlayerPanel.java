@@ -237,7 +237,7 @@ public final class RhythmPlayerPanel extends JPanel {
         return item;
     }
 
-    /** Toolbar with the file name and editing modes, the editor and the note keyboard (web editor-card). */
+    /** Toolbar with the file name and editing modes, the editor and the musical keyboard (web editor-card). */
     private JComponent buildEditorCard() {
         editor.setName("yamlEditor");
         editor.setLineHeight(config.editorStyle().lineHeight());
@@ -258,12 +258,12 @@ public final class RhythmPlayerPanel extends JPanel {
         editor.setLineWrap(false);
         editor.getAccessibleContext().setAccessibleName("YAML definícia rytmu");
 
-        // Insert toggles overwrite like the Prepisovanie key on the note keyboard.
+        // Insert toggles overwrite like the Prepisovanie key on the musical keyboard.
         editor.getInputMap().put(KeyStroke.getKeyStroke("INSERT"), "toggleEditMode");
         editor.getActionMap().put("toggleEditMode", new AbstractAction() {
             @Override public void actionPerformed(java.awt.event.ActionEvent event) { notePad.toggleOverwrite(); }
         });
-        // Enabled shows the note keyboard (web: keyboard button left of the Editor menu).
+        // Enabled shows the musical keyboard (web: keyboard button left of the Editor menu).
         JToggleButton keyboard = new JToggleButton(UiIcons.icon(UiIcons.Shape.KEYBOARD, 16));
         keyboard.setName("keyboardButton");
         keyboard.setToolTipText("Zobraziť alebo skryť klávesnicu nôt");
