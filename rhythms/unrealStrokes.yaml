@@ -1,0 +1,20 @@
+"Dja":
+  timeSignature: "12/8"
+  stepsPerBeat: 3
+  dialect: [0, 0.21, 0]
+
+  tracks:
+    djembe:              "s.ts..stts.."
+    dundun_withBell:     "d.xx.xx.xx.d|d.d.d.dd.xx."
+    sangban_withBell:    "xx.xi.xi.xx.|s.x.s.xx.ss."
+    kensereni_withBell:  "k..k..k..k..|k..k..k..k.."
+
+"Gina Mansa":
+  bpm: 100
+  timeSignature: "4/4"
+  stepsPerBeat: 4
+  tracks:
+    djembe:     "b.tt..s."
+    dundun_withBell:     "d..d..d.d..d..d."
+    sangban_withBell:    "s.x.s.x.s.x.s.x."
+    kensereni_withBell:  "x.kk.xi.x.kk.xi."
